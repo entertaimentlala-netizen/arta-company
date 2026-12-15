@@ -59,7 +59,7 @@ ceo = client()
 status, data = call(ceo, "POST", "/api/login", {"username": "falah", "password": "FalahCEO-2026!"})
 check("CEO login", status == 200 and data["user"]["role"] == "ceo")
 status, dash = call(ceo, "GET", "/api/dashboard")
-check("dashboard CEO: 7 akun (CEO+SPV+Muse 1-5)", dash["stats"]["users_total"] == 7)
+check("dashboard CEO: 7 akun (CEO+SPV+Jhon/Muse 1-5)", dash["stats"]["users_total"] == 7)
 check("dashboard CEO: 4 perusahaan", len(dash["companies"]) == 4)
 check("reset bersih: 0 tugas, 0 laporan", dash["stats"]["tasks"]["total"] == 0 and len(dash["reports"]) == 0)
 check("reset bersih: statistik perusahaan nol semua",
@@ -68,14 +68,14 @@ check("reset bersih: statistik perusahaan nol semua",
 check("reset bersih: aktivitas kosong selain login CEO ini",
       all(a["action"] == "login" for a in dash["activity"]))
 by_user = {u["username"]: u for u in dash["users"]}
-check("Muse 1 = GL, Muse 2/Muse 3/Muse 4/Muse 5 = Leader konten/pemasaran/materi/produk",
-      by_user["muse1"]["name"] == "Muse 1" and by_user["muse1"]["role"] == "gl" and
+check("Jhon (Muse 1) = GL, Muse 2/Muse 3/Muse 4/Muse 5 = Leader konten/pemasaran/materi/produk",
+      by_user["muse1"]["name"] == "Jhon" and by_user["muse1"]["code"] == "Muse 1" and by_user["muse1"]["role"] == "gl" and
       by_user["muse2"]["divisi"] == "Konten & Media" and
       by_user["muse3"]["divisi"] == "Pemasaran & Iklan" and
       by_user["muse4"]["divisi"] == "Materi" and
       by_user["muse5"]["divisi"] == "Produk & Web")
-NAMES = {1: "Muse 1", 2: "Muse 2", 3: "Muse 3", 4: "Muse 4", 5: "Muse 5"}
-check("Hanya Muse 1/Muse 2/Muse 3/Muse 4/Muse 5 (label Muse 1-5), Muse 6-35 tidak ada",
+NAMES = {1: "Jhon", 2: "Muse 2", 3: "Muse 3", 4: "Muse 4", 5: "Muse 5"}
+check("Hanya Jhon/Muse 2/Muse 3/Muse 4/Muse 5 (label Muse 1-5), Muse 6-35 tidak ada",
       all(by_user[f"muse{n}"]["name"] == NAMES[n] and by_user[f"muse{n}"]["code"] == f"Muse {n}"
           for n in range(1, 6)) and
       not any(f"muse{n}" in by_user for n in range(6, 36)))
@@ -187,13 +187,13 @@ check("reset bersih DB lama: 7 akun, 0 tugas, 0 laporan",
       dash["stats"]["users_total"] == 7 and dash["stats"]["tasks"]["total"] == 0 and len(dash["reports"]) == 0)
 check("reset bersih DB lama: aktivitas lama hilang",
       all(a["action"] == "login" for a in dash["activity"]))
-# Muse 1 masuk pertama dengan password awal hasil reset, tulis laporan baru
+# Jhon (Muse 1) masuk pertama dengan password awal hasil reset, tulis laporan baru
 muse1_client = client()
 status, data = call(muse1_client, "POST", "/api/login", {"username": "muse1", "password": "Arta-Muse-1-2026!"})
-check("Muse 1 (muse1) login password awal setelah reset", status == 200 and data["user"]["name"] == "Muse 1")
+check("Jhon (muse1) login password awal setelah reset", status == 200 and data["user"]["name"] == "Jhon" and data["user"]["code"] == "Muse 1")
 status, data = call(muse1_client, "POST", "/api/reports",
-    {"title": "Laporan pertama Muse 1", "body": "Sudah masuk kantor, siap menerima tugas CEO."})
-check("Muse 1 tulis laporan pertama", status == 201)
+    {"title": "Laporan pertama Jhon", "body": "Sudah masuk kantor, siap menerima tugas CEO."})
+check("Jhon tulis laporan pertama", status == 201)
 db = sqlite3.connect(sys.argv[2])
 old = db.execute("SELECT COUNT(*) FROM sessions WHERE token_hash='sesi-lama'").fetchone()[0]
 check("reset bersih: sesi lama terhapus (semua logout)", old == 0)
@@ -203,7 +203,7 @@ PYEOF
 
 # --- Restart dengan nama tampil lama di DB (simulasi produksi yang sempat
 # memakai nama manusia): migrasi nama jalan, marker reset tetap ada jadi
-# clean-reset TIDAK terpicu ulang dan laporan Muse 1 utuh.
+# clean-reset TIDAK terpicu ulang dan laporan Jhon utuh.
 stop_server
 python3 - "$TMPDB" <<'PYEOF'
 import sqlite3, sys
@@ -233,12 +233,13 @@ def check(name, cond):
 ceo = client()
 call(ceo, "POST", "/api/login", {"username": "falah", "password": "FalahCEO-2026!"})
 status, dash = call(ceo, "GET", "/api/dashboard")
-check("restart biasa: laporan Muse 1 selamat (reset hanya sekali)",
-      any(r["title"] == "Laporan pertama Muse 1" for r in dash["reports"]))
+check("restart biasa: laporan Jhon selamat (reset hanya sekali)",
+      any(r["title"] == "Laporan pertama Jhon" for r in dash["reports"]))
 by_user = {u["username"]: u for u in dash["users"]}
-check("migrasi nama: muse1-5 tampil Muse 1-5 tanpa nama manusia",
+check("migrasi nama: muse1 tampil Jhon (label Muse 1), muse2-5 tampil Muse 2-5",
+      by_user["muse1"]["name"] == "Jhon" and by_user["muse1"]["code"] == "Muse 1" and
       all(by_user[f"muse{n}"]["name"] == f"Muse {n}" and
-          by_user[f"muse{n}"]["code"] == f"Muse {n}" for n in range(1, 6)))
+          by_user[f"muse{n}"]["code"] == f"Muse {n}" for n in range(2, 6)))
 check("migrasi nama tidak menghapus tugas/laporan (clean-reset tidak terpicu ulang)",
       len(dash["reports"]) == 1 and dash["stats"]["users_total"] == 7)
 print("\nSEMUA SMOKE TEST LULUS ✅")

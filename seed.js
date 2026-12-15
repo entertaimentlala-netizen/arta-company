@@ -2,7 +2,7 @@
 /**
  * Data awal ARTA COMPANY — versi sederhana (keputusan CEO: hapus karyawan
  * biar tidak bingung dulu). Hanya 7 akun: CEO Falah, Supervisor Asasin,
- * Muse 1 (GL), Muse 2-5 (Leader). Muse 6-35 dihapus.
+ * Jhon (Muse 1, GL), Muse 2-5 (Leader). Muse 6-35 dihapus.
  * Password awal ada di SEED-ACCOUNTS.md (CEO/supervisor bisa dioverride
  * lewat env CEO_PASSWORD / SUPERVISOR_PASSWORD saat database pertama dibuat).
  */
@@ -22,7 +22,7 @@ const LEADERS = [
   { muse: 5, username: 'muse5', name: 'Muse 5', code: 'Muse 5', divisi: 'Produk & Web' },
 ];
 
-// Tidak ada karyawan lagi untuk sekarang; Muse 1-5 yang bekerja.
+// Tidak ada karyawan lagi untuk sekarang; Jhon (Muse 1) dan Muse 2-5 yang bekerja.
 const EMPLOYEES = [];
 
 // Reset bersih (keputusan CEO): tidak ada contoh tugas/laporan.
@@ -39,12 +39,12 @@ function musePassword(n) {
   return `Arta-Muse-${n}-2026!`;
 }
 
-// Migrasi database lama (nama manusia) ke Muse 1-5 saja. Idempoten:
+// Migrasi database lama ke Jhon (Muse 1) dan Muse 2-5 saja. Idempoten:
 // baris yang username lamanya sudah tidak ada dilewati. ID pengguna tetap,
-// jadi tugas/laporan/sesi Muse 1-5 utuh; password awal direset ke pola
+// jadi tugas/laporan/sesi mereka utuh; password awal direset ke pola
 // Arta-Muse-<nomor>-2026! (CEO/Supervisor tidak disentuh).
 const RENAME_MAP = [
-  { from: 'gl.galih', to: 'muse1', name: 'Muse 1', password: musePassword(1) },
+  { from: 'gl.galih', to: 'muse1', name: 'Jhon', password: musePassword(1) },
   { from: 'leader.konten', to: 'muse2', name: 'Muse 2', password: musePassword(2) },
   { from: 'leader.pemasaran', to: 'muse3', name: 'Muse 3', password: musePassword(3) },
   { from: 'leader.materi', to: 'muse4', name: 'Muse 4', password: musePassword(4) },
@@ -63,11 +63,12 @@ const REMOVE_USERNAMES = [
   'zahra', 'rian', 'dewi', 'raka', 'sari', 'tio', 'umar', 'vina', 'wulan', 'yoga',
 ];
 
-// Nama tampil per username: cukup Muse 1-5, tanpa nama manusia.
-// Migrasi startup menyelaraskan database produksi yang sempat
-// memakai nama lain; idempoten dan tidak menghapus tugas/laporan.
+// Nama tampil per username: karyawan pertama bernama Jhon (label/code
+// tetap Muse 1), sisanya cukup Muse 2-5. Migrasi startup menyelaraskan
+// database produksi yang sempat memakai nama lain; idempoten dan tidak
+// menghapus tugas/laporan.
 const DISPLAY_NAMES = {
-  muse1: 'Muse 1', muse2: 'Muse 2', muse3: 'Muse 3', muse4: 'Muse 4', muse5: 'Muse 5',
+  muse1: 'Jhon', muse2: 'Muse 2', muse3: 'Muse 3', muse4: 'Muse 4', muse5: 'Muse 5',
 };
 
 module.exports = {

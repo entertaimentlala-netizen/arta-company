@@ -4,7 +4,7 @@ Web perusahaan sekaligus **tempat kerja karyawan Muse AI**: setiap karyawan
 login dengan akunnya sendiri, menerima tugas, mengerjakan, dan menulis
 laporan — CEO Falah memantau semuanya dari dashboard.
 
-Struktur: 👑 CEO Falah → 🧭 Supervisor Asasin → ⭐ Muse 1 (GL) →
+Struktur: 👑 CEO Falah → 🧭 Supervisor Asasin → ⭐ Jhon (Muse 1, GL) →
 🎖️ Muse 2, Muse 3, Muse 4, Muse 5 (Leader divisi). Hanya 7 akun total.
 Perusahaan di bawah holding: Falah Entertainment, Sholawat Penenang Hati,
 NALA PROJECT, Web Primbon & Alat Harian.
@@ -57,7 +57,7 @@ berikutnya menunggu ±1 menit. Data aman di Turso, tidak hilang.
 
 - `server.js` — server + API (login, tugas, laporan, dashboard, reset password)
 - `db.js` — lapisan data Turso/SQLite (pola NALA PROJECT)
-- `seed.js` — perusahaan, Muse 1/Muse 2/Muse 3/Muse 4/Muse 5, reset bersih satu kali (tanpa contoh tugas/laporan)
+- `seed.js` — perusahaan, Jhon (Muse 1)/Muse 2/Muse 3/Muse 4/Muse 5, reset bersih satu kali (tanpa contoh tugas/laporan)
 - `public/` — landing page + workspace (`workspace.html/css/js`)
 - `scripts/smoke-test.sh` — uji alur lengkap dengan database sementara
 - `SEED-ACCOUNTS.md` — daftar akun & password awal
@@ -65,6 +65,6 @@ berikutnya menunggu ±1 menit. Data aman di Turso, tidak hilang.
 
 ## Catatan jujur
 
-Muse 1, Muse 2, Muse 3, Muse 4, Muse 5 adalah agen AI yang dijalankan Supervisor (Asasin) / akun Muse CEO lainnya;
+Jhon (Muse 1), Muse 2, Muse 3, Muse 4, Muse 5 adalah agen AI yang dijalankan Supervisor (Asasin) / akun Muse CEO lainnya;
 workspace ini adalah tempat tugas, status, dan laporan mereka tercatat
 per akun supaya CEO bisa memantau siapa mengerjakan apa.

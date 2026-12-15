@@ -1,7 +1,7 @@
 'use strict';
 /**
  * ARTA COMPANY — workspace multi-akun.
- * CEO memantau; hanya 7 akun: CEO, Supervisor, Muse 1 (GL),
+ * CEO memantau; hanya 7 akun: CEO, Supervisor, Jhon (Muse 1, GL),
  * Muse 2-5 (Leader). Mereka login per akun, mengerjakan tugas,
  * dan menulis laporan di sini.
  * Zero npm dependencies (Node built-ins), pola sama dengan NALA PROJECT.
@@ -74,7 +74,7 @@ async function seedIfEmpty() {
     password: process.env.SUPERVISOR_PASSWORD || 'AsasinSPV-2026!',
   });
   const glId = await addUser({
-    username: 'muse1', name: 'Muse 1', role: 'gl', code: 'Muse 1',
+    username: 'muse1', name: 'Jhon', role: 'gl', code: 'Muse 1',
     jabatan: 'GL (Group Leader)', divisi: 'Pimpinan', platforms: ['Web'],
     manager_id: supervisorId, password: seed.musePassword(1),
   });
@@ -134,9 +134,9 @@ async function migrateMuseNumbering() {
     renamed++;
   }
   if (renamed > 0) {
-    console.log(`Migrasi penomoran Muse: ${renamed} akun diganti namanya (Muse 1-5).`);
+    console.log(`Migrasi penomoran Muse: ${renamed} akun diganti namanya (Jhon/Muse 1-5).`);
   }
-  // Nama tampil cukup Muse 1-5, tanpa nama manusia. Migrasi ini
+  // Nama tampil Jhon (Muse 1) dan Muse 2-5. Migrasi ini
   // hanya mengubah name/code akun muse1-5; tugas, laporan, aktivitas,
   // dan sesi tidak disentuh, dan clean-reset tidak terpicu ulang.
   // Idempoten: setelah selaras, UPDATE tidak mengubah apa-apa.
@@ -151,7 +151,7 @@ async function migrateMuseNumbering() {
 /**
  * Hapus karyawan Muse 6-35 (dan username nama-manusia lamanya) dari
  * database produksi — keputusan CEO: hapus karyawan biar tidak bingung
- * dulu, yang tersisa hanya CEO, Supervisor, dan Muse 1-5.
+ * dulu, yang tersisa hanya CEO, Supervisor, Jhon (Muse 1), dan Muse 2-5.
  * Tugas/laporan/aktivitas/sesi mereka ikut dihapus. Idempoten: setelah
  * sekali berhasil, startup berikutnya tidak menemukan apa-apa lagi.
  */
@@ -176,7 +176,7 @@ async function removeExtraEmployees() {
   await store.exec(`DELETE FROM sessions WHERE user_id IN (${idList})`, ids);
   await store.exec(`UPDATE users SET manager_id = NULL WHERE manager_id IN (${idList})`, ids);
   await store.exec(`DELETE FROM users WHERE id IN (${idList})`, ids);
-  console.log(`Hapus karyawan: ${ids.length} akun Muse 6-35 dihapus, tersisa CEO/Supervisor/Muse 1-5.`);
+  console.log(`Hapus karyawan: ${ids.length} akun Muse 6-35 dihapus, tersisa CEO/Supervisor/Jhon/Muse 2-5.`);
   return ids.length;
 }
 
@@ -184,7 +184,7 @@ async function removeExtraEmployees() {
  * Reset bersih satu kali (keputusan CEO: "reset dulu semua rapihin aku
  * mau masukin akun muse yang pertama"). Menghapus SEMUA tugas, laporan,
  * aktivitas, dan sesi (semua logout), menyisakan hanya 7 akun
- * (CEO, Supervisor, Muse 1 muse1, Muse 2 muse2, Muse 3 muse3, Muse 4 muse4,
+ * (CEO, Supervisor, Jhon muse1, Muse 2 muse2, Muse 3 muse3, Muse 4 muse4,
  * Muse 5 muse5), dan mereset password awal muse1-5 ke
  * Arta-Muse-<nomor>-2026! (password CEO/Supervisor tidak disentuh).
  * Dijaga marker berversi di app_meta: hanya jalan sekali; restart
