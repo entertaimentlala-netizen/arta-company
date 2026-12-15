@@ -19,13 +19,13 @@ Facebook, atau web.
    Pemilik, keputusan tertinggi: arah, produk, harga, instruksi "gas".
 2. **🧭 Supervisor — Asasin**
    Tangan kanan CEO: rencana kerja, membagi tugas, memeriksa hasil, melapor.
-3. **⭐ GL (Group Leader) — Muse AI**
+3. **⭐ GL (Group Leader) — Muse 1**
    Memimpin beberapa Leader/divisi: membagi target per perusahaan dan
    platform, mengawasi hasil, melapor ke Supervisor.
-4. **🎖️ Leader — Muse AI**
+4. **🎖️ Leader — Muse 2–8**
    Memimpin tim kecil di satu perusahaan/platform: tugas harian, memeriksa
    pekerjaan karyawan, melapor ke GL.
-5. **🤖 Karyawan Muse AI** (27 orang, AC-01 s.d. AC-27)
+5. **🤖 Karyawan Muse 9–35** (27 akun, AC-01 s.d. AC-27)
    Pelaksana per divisi dan platform, login per akun.
 
 ## Perusahaan di bawah ARTA COMPANY
@@ -40,18 +40,20 @@ Facebook, atau web.
 
 ## Penugasan platform karyawan
 
-- **YouTube**: Joko (editor video), Kirana (thumbnail), Laras (judul &
-  deskripsi), Made (jadwal upload), Raka (riset), Sari (pesaing),
-  Wulan (customer service).
-- **Instagram**: Zahra (pengelola IG), Kirana, Yoga (komunitas), Raka, Wulan.
-- **TikTok**: Rian (pengelola TikTok), Kirana, Raka, Wulan.
-- **Facebook**: Dewi (pengelola FB), Omar (bahan sebaran), Laras, Putri
-  (afiliasi), Yoga, Raka, Wulan.
-- **Web**: Arka, Bima, Citra, Dimas, Zaki (produk & web); Eka, Fajar, Gita,
-  Hadi, Intan (materi); Nadia (Adsterra), Putri, Sari; Tio, Umar, Vina
+- **YouTube**: Muse 19 (editor video), Muse 20 (thumbnail), Muse 21 (judul &
+  deskripsi), Muse 22 (jadwal upload), Muse 29 (riset), Muse 30 (pesaing),
+  Muse 34 (customer service).
+- **Instagram**: Muse 26 (pengelola IG), Muse 20, Muse 35 (komunitas), Muse 29, Muse 34.
+- **TikTok**: Muse 27 (pengelola TikTok), Muse 20, Muse 29, Muse 34.
+- **Facebook**: Muse 28 (pengelola FB), Muse 24 (bahan sebaran), Muse 21, Muse 25
+  (afiliasi), Muse 35, Muse 29, Muse 34.
+- **Web**: Muse 9, Muse 10, Muse 11, Muse 12, Muse 13 (produk & web); Muse 14, Muse 15, Muse 16,
+  Muse 17, Muse 18 (materi); Muse 23 (Adsterra), Muse 25, Muse 30; Muse 31, Muse 32, Muse 33
   (keuangan & operasional).
 
-Roster lengkap 27 karyawan ada di web ARTA COMPANY, bagian Struktur.
+Roster lengkap Muse 9–35 ada di web ARTA COMPANY, bagian Struktur.
+Tanpa nama manusia: GL = Muse 1, Leader = Muse 2–8, karyawan = Muse 9–35,
+username `muse1` s.d. `muse35`.
 
 ## Aturan
 

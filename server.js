@@ -1,7 +1,8 @@
 'use strict';
 /**
  * ARTA COMPANY — workspace multi-akun.
- * CEO memantau, Supervisor/GL/Leader memberi tugas, 27 karyawan Muse AI
+ * CEO memantau, Supervisor/GL (Muse 1)/Leader (Muse 2-8) memberi tugas,
+ * 27 karyawan Muse 9-35
  * login per akun, mengerjakan tugas, dan menulis laporan di sini.
  * Zero npm dependencies (Node built-ins), pola sama dengan NALA PROJECT.
  */
@@ -73,9 +74,9 @@ async function seedIfEmpty() {
     password: process.env.SUPERVISOR_PASSWORD || 'AsasinSPV-2026!',
   });
   const glId = await addUser({
-    username: 'gl.galih', name: 'Galih', role: 'gl', code: 'GL-01',
+    username: 'muse1', name: 'Muse 1', role: 'gl', code: 'GL-01',
     jabatan: 'GL (Group Leader)', divisi: 'Pimpinan', platforms: ['Web'],
-    manager_id: supervisorId, password: seed.initialPassword('GL-01'),
+    manager_id: supervisorId, password: seed.musePassword(1),
   });
 
   const leaderByDivisi = {};
@@ -83,16 +84,16 @@ async function seedIfEmpty() {
     leaderByDivisi[l.divisi] = await addUser({
       username: l.username, name: l.name, role: 'leader', code: l.code,
       jabatan: `Leader ${l.divisi}`, divisi: l.divisi, platforms: ['Web'],
-      manager_id: glId, password: seed.initialPassword(l.code),
+      manager_id: glId, password: seed.musePassword(l.muse),
     });
   }
 
   const userByUsername = { falah: ceoId, asasin: supervisorId };
-  for (const [code, name, jabatan, divisi, platforms] of seed.EMPLOYEES) {
-    const username = name.toLowerCase();
+  for (const [code, muse, jabatan, divisi, platforms] of seed.EMPLOYEES) {
+    const username = `muse${muse}`;
     userByUsername[username] = await addUser({
-      username, name, role: 'karyawan', code, jabatan, divisi, platforms,
-      manager_id: leaderByDivisi[divisi], password: seed.initialPassword(code),
+      username, name: `Muse ${muse}`, role: 'karyawan', code, jabatan, divisi, platforms,
+      manager_id: leaderByDivisi[divisi], password: seed.musePassword(muse),
     });
   }
 
@@ -107,7 +108,33 @@ async function seedIfEmpty() {
       'INSERT INTO reports (user_id, title, body) VALUES (?, ?, ?)',
       [userByUsername[username], title, body]);
   }
-  await logActivity(supervisorId, 'sistem', 'Workspace ARTA COMPANY dibuat: 27 karyawan Muse AI siap login per akun.');
+  await logActivity(supervisorId, 'sistem', 'Workspace ARTA COMPANY dibuat: Muse 1-35 siap login per akun.');
+}
+
+/**
+ * Migrasi penomoran Muse untuk database yang sudah ter-seed nama manusia
+ * (produksi). Idempoten: hanya menyentuh baris yang username lamanya masih
+ * ada; dijalankan tiap startup, setelah sekali berhasil tidak ada yang
+ * diubah lagi. ID pengguna tetap, jadi tugas/laporan/sesi utuh.
+ * Password awal direset ke pola Arta-Muse-<nomor>-2026! (akun CEO dan
+ * Supervisor tidak disentuh).
+ */
+async function migrateMuseNumbering() {
+  let renamed = 0;
+  for (const r of seed.RENAME_MAP) {
+    const old = await store.query('SELECT id FROM users WHERE username = ?', [r.from]);
+    if (!old[0]) continue;
+    const clash = await store.query('SELECT id FROM users WHERE username = ?', [r.to]);
+    if (clash[0]) continue; // username tujuan sudah dipakai akun lain; jangan timpa
+    await store.exec(
+      'UPDATE users SET username = ?, name = ?, password_hash = ? WHERE id = ?',
+      [r.to, r.name, hashPassword(r.password), old[0].id]);
+    renamed++;
+  }
+  if (renamed > 0) {
+    console.log(`Migrasi penomoran Muse: ${renamed} akun diganti namanya (Muse 1-35).`);
+  }
+  return renamed;
 }
 
 /* ---------------- helper data ---------------- */
@@ -428,6 +455,7 @@ const server = http.createServer(async (req, res) => {
 
 async function main() {
   await store.init();
+  await migrateMuseNumbering();
   await seedIfEmpty();
   server.listen(PORT, () => {
     console.log(`ARTA COMPANY workspace jalan di http://localhost:${PORT} (db: ${store.kind})`);
@@ -436,4 +464,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { server, store, seedIfEmpty };
+module.exports = { server, store, seedIfEmpty, migrateMuseNumbering };
