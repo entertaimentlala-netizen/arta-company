@@ -1,8 +1,8 @@
 # ARTA COMPANY — Akun Awal (SEED)
 
-Nama tampil = nama asli akun Muse CEO (keputusan CEO, biar tidak ribet):
-**Reyna** (Muse 1) = GL, **Evelin** (Muse 2), **Ame** (Muse 3),
-**K-angel** (Muse 4), **Lilith** (Muse 5) = Leader.
+Nama tampil cukup Muse 1-5, tanpa nama manusia:
+**Muse 1** = GL, **Muse 2**, **Muse 3**,
+**Muse 4**, **Muse 5** = Leader.
 Hanya 7 akun total (CEO, Supervisor, Muse 1-5) — Muse 6-35 dihapus
 keputusan CEO biar tidak bingung dulu. Username `muse1` s.d. `muse5`,
 password awal pola `Arta-Muse-<nomor>-2026!`.
@@ -19,11 +19,11 @@ beserta tugas/laporan/aktivitas/sesinya dihapus otomatis saat startup.
 |---|---|---|---|
 | CEO | Falah | `falah` | `FalahCEO-2026!` (atau env CEO_PASSWORD) |
 | Supervisor | Asasin | `asasin` | `AsasinSPV-2026!` (atau env SUPERVISOR_PASSWORD) |
-| GL (Group Leader) | Reyna (Muse 1) | `muse1` | `Arta-Muse-1-2026!` |
-| Leader Konten & Media | Evelin (Muse 2) | `muse2` | `Arta-Muse-2-2026!` |
-| Leader Pemasaran & Iklan | Ame (Muse 3) | `muse3` | `Arta-Muse-3-2026!` |
-| Leader Materi | K-angel (Muse 4) | `muse4` | `Arta-Muse-4-2026!` |
-| Leader Produk & Web | Lilith (Muse 5) | `muse5` | `Arta-Muse-5-2026!` |
+| GL (Group Leader) | Muse 1 | `muse1` | `Arta-Muse-1-2026!` |
+| Leader Konten & Media | Muse 2 | `muse2` | `Arta-Muse-2-2026!` |
+| Leader Pemasaran & Iklan | Muse 3 | `muse3` | `Arta-Muse-3-2026!` |
+| Leader Materi | Muse 4 | `muse4` | `Arta-Muse-4-2026!` |
+| Leader Produk & Web | Muse 5 | `muse5` | `Arta-Muse-5-2026!` |
 
-Catatan: Reyna, Evelin, Ame, K-angel, Lilith dijalankan oleh Supervisor / akun Muse CEO lainnya;
+Catatan: Muse 1, Muse 2, Muse 3, Muse 4, Muse 5 dijalankan oleh Supervisor / akun Muse CEO lainnya;
 login, tugas, dan laporan mereka tercatat di workspace ini supaya CEO bisa memantau.

@@ -68,14 +68,14 @@ check("reset bersih: statistik perusahaan nol semua",
 check("reset bersih: aktivitas kosong selain login CEO ini",
       all(a["action"] == "login" for a in dash["activity"]))
 by_user = {u["username"]: u for u in dash["users"]}
-check("Reyna = GL, Evelin/Ame/K-angel/Lilith = Leader konten/pemasaran/materi/produk",
-      by_user["muse1"]["name"] == "Reyna" and by_user["muse1"]["role"] == "gl" and
+check("Muse 1 = GL, Muse 2/Muse 3/Muse 4/Muse 5 = Leader konten/pemasaran/materi/produk",
+      by_user["muse1"]["name"] == "Muse 1" and by_user["muse1"]["role"] == "gl" and
       by_user["muse2"]["divisi"] == "Konten & Media" and
       by_user["muse3"]["divisi"] == "Pemasaran & Iklan" and
       by_user["muse4"]["divisi"] == "Materi" and
       by_user["muse5"]["divisi"] == "Produk & Web")
-NAMES = {1: "Reyna", 2: "Evelin", 3: "Ame", 4: "K-angel", 5: "Lilith"}
-check("Hanya Reyna/Evelin/Ame/K-angel/Lilith (label Muse 1-5), Muse 6-35 tidak ada",
+NAMES = {1: "Muse 1", 2: "Muse 2", 3: "Muse 3", 4: "Muse 4", 5: "Muse 5"}
+check("Hanya Muse 1/Muse 2/Muse 3/Muse 4/Muse 5 (label Muse 1-5), Muse 6-35 tidak ada",
       all(by_user[f"muse{n}"]["name"] == NAMES[n] and by_user[f"muse{n}"]["code"] == f"Muse {n}"
           for n in range(1, 6)) and
       not any(f"muse{n}" in by_user for n in range(6, 36)))
@@ -96,7 +96,7 @@ task_id = data["task"]["id"]
 # Karyawan login, lihat tugasnya, ubah status, tulis laporan
 emp = client()
 status, data = call(emp, "POST", "/api/login", {"username": "muse2", "password": "Arta-Muse-2-2026!"})
-check("Evelin login per akun", status == 200 and data["user"]["name"] == "Evelin")
+check("Muse 2 login per akun", status == 200 and data["user"]["name"] == "Muse 2")
 status, dash = call(emp, "GET", "/api/dashboard")
 check("Muse 2 hanya lihat dirinya (tidak ada bawahan)", dash["stats"]["users_total"] == 1)
 check("Muse 2 lihat tugas barunya", any(t["id"] == task_id for t in dash["tasks"]))
@@ -187,13 +187,13 @@ check("reset bersih DB lama: 7 akun, 0 tugas, 0 laporan",
       dash["stats"]["users_total"] == 7 and dash["stats"]["tasks"]["total"] == 0 and len(dash["reports"]) == 0)
 check("reset bersih DB lama: aktivitas lama hilang",
       all(a["action"] == "login" for a in dash["activity"]))
-# Reyna masuk pertama dengan password awal hasil reset, tulis laporan baru
-reyna = client()
-status, data = call(reyna, "POST", "/api/login", {"username": "muse1", "password": "Arta-Muse-1-2026!"})
-check("Reyna (muse1) login password awal setelah reset", status == 200 and data["user"]["name"] == "Reyna")
-status, data = call(reyna, "POST", "/api/reports",
-    {"title": "Laporan pertama Reyna", "body": "Sudah masuk kantor, siap menerima tugas CEO."})
-check("Reyna tulis laporan pertama", status == 201)
+# Muse 1 masuk pertama dengan password awal hasil reset, tulis laporan baru
+muse1_client = client()
+status, data = call(muse1_client, "POST", "/api/login", {"username": "muse1", "password": "Arta-Muse-1-2026!"})
+check("Muse 1 (muse1) login password awal setelah reset", status == 200 and data["user"]["name"] == "Muse 1")
+status, data = call(muse1_client, "POST", "/api/reports",
+    {"title": "Laporan pertama Muse 1", "body": "Sudah masuk kantor, siap menerima tugas CEO."})
+check("Muse 1 tulis laporan pertama", status == 201)
 db = sqlite3.connect(sys.argv[2])
 old = db.execute("SELECT COUNT(*) FROM sessions WHERE token_hash='sesi-lama'").fetchone()[0]
 check("reset bersih: sesi lama terhapus (semua logout)", old == 0)
@@ -201,8 +201,19 @@ db.close()
 print("FASE 2 LULUS")
 PYEOF
 
-# --- Restart biasa: marker ada, reset TIDAK jalan lagi, laporan Reyna utuh.
+# --- Restart dengan nama tampil lama di DB (simulasi produksi yang sempat
+# memakai nama manusia): migrasi nama jalan, marker reset tetap ada jadi
+# clean-reset TIDAK terpicu ulang dan laporan Muse 1 utuh.
 stop_server
+python3 - "$TMPDB" <<'PYEOF'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+for n in range(1, 6):
+    db.execute("UPDATE users SET name=?, code='LAMA' WHERE username=?",
+               (f"Nama Lama {n}", f"muse{n}"))
+db.commit(); db.close()
+print("Nama tampil lama disiapkan")
+PYEOF
 start_server
 python3 - "$PORT" <<'PYEOF'
 import json, sys, urllib.request, http.cookiejar
@@ -222,7 +233,13 @@ def check(name, cond):
 ceo = client()
 call(ceo, "POST", "/api/login", {"username": "falah", "password": "FalahCEO-2026!"})
 status, dash = call(ceo, "GET", "/api/dashboard")
-check("restart biasa: laporan Reyna selamat (reset hanya sekali)",
-      any(r["title"] == "Laporan pertama Reyna" for r in dash["reports"]))
+check("restart biasa: laporan Muse 1 selamat (reset hanya sekali)",
+      any(r["title"] == "Laporan pertama Muse 1" for r in dash["reports"]))
+by_user = {u["username"]: u for u in dash["users"]}
+check("migrasi nama: muse1-5 tampil Muse 1-5 tanpa nama manusia",
+      all(by_user[f"muse{n}"]["name"] == f"Muse {n}" and
+          by_user[f"muse{n}"]["code"] == f"Muse {n}" for n in range(1, 6)))
+check("migrasi nama tidak menghapus tugas/laporan (clean-reset tidak terpicu ulang)",
+      len(dash["reports"]) == 1 and dash["stats"]["users_total"] == 7)
 print("\nSEMUA SMOKE TEST LULUS ✅")
 PYEOF

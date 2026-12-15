@@ -74,7 +74,7 @@ async function seedIfEmpty() {
     password: process.env.SUPERVISOR_PASSWORD || 'AsasinSPV-2026!',
   });
   const glId = await addUser({
-    username: 'muse1', name: 'Reyna', role: 'gl', code: 'Muse 1',
+    username: 'muse1', name: 'Muse 1', role: 'gl', code: 'Muse 1',
     jabatan: 'GL (Group Leader)', divisi: 'Pimpinan', platforms: ['Web'],
     manager_id: supervisorId, password: seed.musePassword(1),
   });
@@ -136,8 +136,10 @@ async function migrateMuseNumbering() {
   if (renamed > 0) {
     console.log(`Migrasi penomoran Muse: ${renamed} akun diganti namanya (Muse 1-5).`);
   }
-  // Nama tampil = nama asli akun Muse CEO (Reyna, Evelin, Ame,
-  // K-angel, Lilith); label Muse 1-5 disimpan di code. Idempoten.
+  // Nama tampil cukup Muse 1-5, tanpa nama manusia. Migrasi ini
+  // hanya mengubah name/code akun muse1-5; tugas, laporan, aktivitas,
+  // dan sesi tidak disentuh, dan clean-reset tidak terpicu ulang.
+  // Idempoten: setelah selaras, UPDATE tidak mengubah apa-apa.
   for (const [username, name] of Object.entries(seed.DISPLAY_NAMES)) {
     await store.exec(
       'UPDATE users SET name = ?, code = ? WHERE username = ? AND (name <> ? OR code <> ?)',
@@ -182,8 +184,8 @@ async function removeExtraEmployees() {
  * Reset bersih satu kali (keputusan CEO: "reset dulu semua rapihin aku
  * mau masukin akun muse yang pertama"). Menghapus SEMUA tugas, laporan,
  * aktivitas, dan sesi (semua logout), menyisakan hanya 7 akun
- * (CEO, Supervisor, Reyna muse1, Evelin muse2, Ame muse3, K-angel muse4,
- * Lilith muse5), dan mereset password awal muse1-5 ke
+ * (CEO, Supervisor, Muse 1 muse1, Muse 2 muse2, Muse 3 muse3, Muse 4 muse4,
+ * Muse 5 muse5), dan mereset password awal muse1-5 ke
  * Arta-Muse-<nomor>-2026! (password CEO/Supervisor tidak disentuh).
  * Dijaga marker berversi di app_meta: hanya jalan sekali; restart
  * berikutnya tidak menghapus pekerjaan baru setelah reset.

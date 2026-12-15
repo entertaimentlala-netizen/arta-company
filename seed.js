@@ -14,13 +14,12 @@ const COMPANIES = [
   { name: 'Web Primbon & Alat Harian', platform: 'Web + Facebook', status: 'Direncanakan' },
 ];
 
-// Leader di bawah GL. Nama tampil = nama asli akun Muse CEO
-// (Reyna, Evelin, Ame, K-angel, Lilith), label Muse 1-5 di code.
+// Leader di bawah GL. Nama tampil cukup Muse 2-5 (tanpa nama manusia).
 const LEADERS = [
-  { muse: 2, username: 'muse2', name: 'Evelin', code: 'Muse 2', divisi: 'Konten & Media' },
-  { muse: 3, username: 'muse3', name: 'Ame', code: 'Muse 3', divisi: 'Pemasaran & Iklan' },
-  { muse: 4, username: 'muse4', name: 'K-angel', code: 'Muse 4', divisi: 'Materi' },
-  { muse: 5, username: 'muse5', name: 'Lilith', code: 'Muse 5', divisi: 'Produk & Web' },
+  { muse: 2, username: 'muse2', name: 'Muse 2', code: 'Muse 2', divisi: 'Konten & Media' },
+  { muse: 3, username: 'muse3', name: 'Muse 3', code: 'Muse 3', divisi: 'Pemasaran & Iklan' },
+  { muse: 4, username: 'muse4', name: 'Muse 4', code: 'Muse 4', divisi: 'Materi' },
+  { muse: 5, username: 'muse5', name: 'Muse 5', code: 'Muse 5', divisi: 'Produk & Web' },
 ];
 
 // Tidak ada karyawan lagi untuk sekarang; Muse 1-5 yang bekerja.
@@ -45,11 +44,11 @@ function musePassword(n) {
 // jadi tugas/laporan/sesi Muse 1-5 utuh; password awal direset ke pola
 // Arta-Muse-<nomor>-2026! (CEO/Supervisor tidak disentuh).
 const RENAME_MAP = [
-  { from: 'gl.galih', to: 'muse1', name: 'Reyna', password: musePassword(1) },
-  { from: 'leader.konten', to: 'muse2', name: 'Evelin', password: musePassword(2) },
-  { from: 'leader.pemasaran', to: 'muse3', name: 'Ame', password: musePassword(3) },
-  { from: 'leader.materi', to: 'muse4', name: 'K-angel', password: musePassword(4) },
-  { from: 'leader.produk', to: 'muse5', name: 'Lilith', password: musePassword(5) },
+  { from: 'gl.galih', to: 'muse1', name: 'Muse 1', password: musePassword(1) },
+  { from: 'leader.konten', to: 'muse2', name: 'Muse 2', password: musePassword(2) },
+  { from: 'leader.pemasaran', to: 'muse3', name: 'Muse 3', password: musePassword(3) },
+  { from: 'leader.materi', to: 'muse4', name: 'Muse 4', password: musePassword(4) },
+  { from: 'leader.produk', to: 'muse5', name: 'Muse 5', password: musePassword(5) },
 ];
 
 // Akun yang dihapus dari database lama (keputusan CEO: hapus karyawan
@@ -64,10 +63,11 @@ const REMOVE_USERNAMES = [
   'zahra', 'rian', 'dewi', 'raka', 'sari', 'tio', 'umar', 'vina', 'wulan', 'yoga',
 ];
 
-// Nama tampil asli akun Muse CEO per username; migrasi startup
-// menyelaraskan database yang sudah terlanjur bernama Muse 1-5.
+// Nama tampil per username: cukup Muse 1-5, tanpa nama manusia.
+// Migrasi startup menyelaraskan database produksi yang sempat
+// memakai nama lain; idempoten dan tidak menghapus tugas/laporan.
 const DISPLAY_NAMES = {
-  muse1: 'Reyna', muse2: 'Evelin', muse3: 'Ame', muse4: 'K-angel', muse5: 'Lilith',
+  muse1: 'Muse 1', muse2: 'Muse 2', muse3: 'Muse 3', muse4: 'Muse 4', muse5: 'Muse 5',
 };
 
 module.exports = {
