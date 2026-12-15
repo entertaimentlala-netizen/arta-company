@@ -95,7 +95,7 @@ task_id = data["task"]["id"]
 
 # Karyawan login, lihat tugasnya, ubah status, tulis laporan
 emp = client()
-status, data = call(emp, "POST", "/api/login", {"username": "muse2", "password": "Arta-Muse-2-2026!"})
+status, data = call(emp, "POST", "/api/login", {"username": "muse2", "password": "muse2123"})
 check("Muse 2 login per akun", status == 200 and data["user"]["name"] == "Muse 2")
 status, dash = call(emp, "GET", "/api/dashboard")
 check("Muse 2 hanya lihat dirinya (tidak ada bawahan)", dash["stats"]["users_total"] == 1)
@@ -110,7 +110,7 @@ check("Muse 2 tidak bisa memberi tugas ke dirinya", status == 403)
 
 # Leader hanya memantau timnya
 leader = client()
-call(leader, "POST", "/api/login", {"username": "muse5", "password": "Arta-Muse-5-2026!"})
+call(leader, "POST", "/api/login", {"username": "muse5", "password": "muse5123"})
 status, dash = call(leader, "GET", "/api/dashboard")
 check("Leader Muse 5 hanya lihat dirinya", dash["stats"]["users_total"] == 1)
 
@@ -128,10 +128,11 @@ for n in range(1, 6):
     if n == 2:
         continue  # password Muse 2 sudah direset di atas
     c = client()
-    status, data = call(c, "POST", "/api/login", {"username": f"muse{n}", "password": f"Arta-Muse-{n}-2026!"})
+    pw = "jhon123" if n == 1 else f"muse{n}123"
+    status, data = call(c, "POST", "/api/login", {"username": f"muse{n}", "password": pw})
     check(f"{NAMES[n]} login", status == 200 and data["user"]["name"] == NAMES[n])
 c = client()
-status, data = call(c, "POST", "/api/login", {"username": "muse6", "password": "Arta-Muse-6-2026!"})
+status, data = call(c, "POST", "/api/login", {"username": "muse6", "password": "muse6123"})
 check("Muse 6 ditolak (sudah dihapus)", status == 401)
 
 # CEO melihat aktivitas terbaru termasuk laporan karyawan
@@ -189,7 +190,7 @@ check("reset bersih DB lama: aktivitas lama hilang",
       all(a["action"] == "login" for a in dash["activity"]))
 # Jhon (Muse 1) masuk pertama dengan password awal hasil reset, tulis laporan baru
 muse1_client = client()
-status, data = call(muse1_client, "POST", "/api/login", {"username": "muse1", "password": "Arta-Muse-1-2026!"})
+status, data = call(muse1_client, "POST", "/api/login", {"username": "muse1", "password": "jhon123"})
 check("Jhon (muse1) login password awal setelah reset", status == 200 and data["user"]["name"] == "Jhon" and data["user"]["code"] == "Muse 1")
 status, data = call(muse1_client, "POST", "/api/reports",
     {"title": "Laporan pertama Jhon", "body": "Sudah masuk kantor, siap menerima tugas CEO."})
@@ -211,8 +212,12 @@ db = sqlite3.connect(sys.argv[1])
 for n in range(1, 6):
     db.execute("UPDATE users SET name=?, code='LAMA' WHERE username=?",
                (f"Nama Lama {n}", f"muse{n}"))
+# password lama yang susah (hash rusak) + marker sederhana belum ada:
+# migrasi simplifyPasswordsOnce harus mereset muse1-5 sekali ini saja
+db.execute("DELETE FROM app_meta WHERE key='simple_password_version'")
+db.execute("UPDATE users SET password_hash='rusak' WHERE username LIKE 'muse%'")
 db.commit(); db.close()
-print("Nama tampil lama disiapkan")
+print("Nama tampil lama + password lama disiapkan")
 PYEOF
 start_server
 python3 - "$PORT" <<'PYEOF'
@@ -242,5 +247,54 @@ check("migrasi nama: muse1 tampil Jhon (label Muse 1), muse2-5 tampil Muse 2-5",
           by_user[f"muse{n}"]["code"] == f"Muse {n}" for n in range(2, 6)))
 check("migrasi nama tidak menghapus tugas/laporan (clean-reset tidak terpicu ulang)",
       len(dash["reports"]) == 1 and dash["stats"]["users_total"] == 7)
+# Migrasi password sederhana: Jhon jhon123, Muse 2-5 muse<n>123, tanpa wipe
+for n in range(1, 6):
+    c = client()
+    pw = "jhon123" if n == 1 else f"muse{n}123"
+    status, data = call(c, "POST", "/api/login", {"username": f"muse{n}", "password": pw})
+    check(f"password sederhana muse{n} login", status == 200)
+status, dash = call(ceo, "GET", "/api/dashboard")
+check("migrasi password sederhana tidak menghapus laporan Jhon",
+      any(r["title"] == "Laporan pertama Jhon" for r in dash["reports"]))
+# CEO mengganti password Muse 2; restart berikutnya TIDAK boleh meresetnya
+muse2_id = next(u["id"] for u in dash["users"] if u["username"] == "muse2")
+status, data = call(ceo, "POST", f"/api/users/{muse2_id}/reset-password",
+                    {"password": "GantiSendiri123"})
+check("CEO ganti password Muse 2 setelah migrasi", status == 200)
+print("FASE 3 LULUS")
+PYEOF
+
+# --- Restart biasa setelah migrasi password: marker berversi menjaga
+# password yang sudah diganti CEO tidak ter-reset ke pola sederhana.
+stop_server
+start_server
+python3 - "$PORT" <<'PYEOF'
+import json, sys, urllib.request, http.cookiejar
+port = sys.argv[1]; base = f"http://localhost:{port}"
+def client():
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+def call(opener, method, path, body=None):
+    req = urllib.request.Request(base + path, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Content-Type": "application/json"})
+    try:
+        with opener.open(req) as r: return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+def check(name, cond):
+    print(("OK  " if cond else "GAGAL ") + name); assert cond, name
+c = client()
+status, data = call(c, "POST", "/api/login", {"username": "muse2", "password": "GantiSendiri123"})
+check("restart: password Muse 2 hasil ganti CEO tetap berlaku", status == 200)
+c = client()
+status, data = call(c, "POST", "/api/login", {"username": "muse2", "password": "muse2123"})
+check("restart: password sederhana lama tidak dipasang ulang", status == 401)
+c = client()
+status, data = call(c, "POST", "/api/login", {"username": "muse1", "password": "jhon123"})
+check("restart: Jhon tetap login jhon123", status == 200 and data["user"]["name"] == "Jhon")
+ceo = client()
+call(ceo, "POST", "/api/login", {"username": "falah", "password": "FalahCEO-2026!"})
+status, dash = call(ceo, "GET", "/api/dashboard")
+check("restart: laporan Jhon tetap utuh", any(r["title"] == "Laporan pertama Jhon" for r in dash["reports"]))
 print("\nSEMUA SMOKE TEST LULUS ✅")
 PYEOF

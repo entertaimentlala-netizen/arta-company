@@ -493,7 +493,7 @@ function karyawanCard(u) {
         '<p>Atur password baru untuk <b>' + esc(u.name || u.username) + '</b> (@' + esc(u.username) +
         '). Sampaikan password baru ini langsung ke karyawan yang bersangkutan.</p>' +
         '<label class="field"><span>Password baru *</span>' +
-        '<input type="text" name="password" required minlength="8" autocomplete="off" ' +
+        '<input type="text" name="password" required minlength="7" autocomplete="off" ' +
         'placeholder="Minimal 6 karakter"></label>' +
         '<p class="form-error" data-reset-error role="alert" hidden></p>' +
         '<div class="row wrap"><button type="submit" class="btn btn-gold btn-sm">Simpan Password Baru</button>' +
@@ -610,10 +610,10 @@ function viewAkun() {
     '<label class="field"><span>Password saat ini *</span>' +
     '<input type="password" name="current_password" required autocomplete="current-password"></label>' +
     '<label class="field"><span>Password baru *</span>' +
-    '<input type="password" name="new_password" required minlength="8" autocomplete="new-password" ' +
+    '<input type="password" name="new_password" required minlength="7" autocomplete="new-password" ' +
     'placeholder="Minimal 6 karakter"></label>' +
     '<label class="field"><span>Ulangi password baru *</span>' +
-    '<input type="password" name="new_password_repeat" required minlength="8" autocomplete="new-password"></label>' +
+    '<input type="password" name="new_password_repeat" required minlength="7" autocomplete="new-password"></label>' +
     '<p class="form-error" id="change-password-error" role="alert" hidden></p>' +
     '<p class="form-ok" id="change-password-ok" role="status" hidden></p>' +
     '<button type="submit" class="btn btn-gold">Simpan Password Baru</button></form></section>';

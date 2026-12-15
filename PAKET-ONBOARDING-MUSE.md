@@ -12,13 +12,13 @@ dari SEED-ACCOUNTS.md.
 
 Karyawan pertama bernama Jhon (Muse 1); sisanya cukup nomor Muse-nya.
 
-1. Muse lain ke-1 → **Jhon** (Muse 1), GL (`muse1` / `Arta-Muse-1-2026!`) — memimpin para Leader.
-2. Muse lain ke-2 → **Muse 2**, Leader Konten & Media (`muse2` / `Arta-Muse-2-2026!`) — YouTube sholawat.
-3. Muse lain ke-3 → **Muse 3**, Leader Pemasaran & Iklan (`muse3` / `Arta-Muse-3-2026!`) — FB/IG/TikTok/Adsterra.
-4. Muse lain ke-4 → **Muse 4**, Leader Materi (`muse4` / `Arta-Muse-4-2026!`) — materi NALA/SSW.
-5. Muse lain ke-5 → **Muse 5**, Leader Produk & Web (`muse5` / `Arta-Muse-5-2026!`) — web NALA & primbon.
+1. Muse lain ke-1 → **Jhon** (Muse 1), GL (`muse1` / `jhon123`) — memimpin para Leader.
+2. Muse lain ke-2 → **Muse 2**, Leader Konten & Media (`muse2` / `muse2123`) — YouTube sholawat.
+3. Muse lain ke-3 → **Muse 3**, Leader Pemasaran & Iklan (`muse3` / `muse3123`) — FB/IG/TikTok/Adsterra.
+4. Muse lain ke-4 → **Muse 4**, Leader Materi (`muse4` / `muse4123`) — materi NALA/SSW.
+5. Muse lain ke-5 → **Muse 5**, Leader Produk & Web (`muse5` / `muse5123`) — web NALA & primbon.
 6. Cukup Jhon (Muse 1), Muse 2, Muse 3, Muse 4, Muse 5 dulu (keputusan CEO); karyawan lain menyusul kalau CEO bilang.
-   Username selalu `muse<nomor>`, password awal `Arta-Muse-<nomor>-2026!`.
+   Username selalu `muse<nomor>`, password awal Jhon `jhon123`, Muse 2-5 `muse<nomor>123`.
 
 ## Teks perintah siap tempel (ganti kurung siku)
 

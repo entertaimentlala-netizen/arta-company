@@ -33,16 +33,21 @@ const SAMPLE_REPORTS = [];
 // Penanda reset bersih satu kali. Naikkan versi ini hanya bila CEO
 // meminta reset ulang; restart biasa tidak menghapus pekerjaan baru.
 const CLEAN_RESET_VERSION = 'clean-reset-2026-12-15-v1';
+// Penanda penyederhanaan password satu kali (keputusan CEO: password
+// lama susah). Setelah marker ini tersimpan, restart tidak mereset
+// password lagi, jadi password yang diganti CEO/karyawan tetap berlaku.
+const SIMPLE_PASSWORD_VERSION = 'simple-password-2026-12-15-v1';
 const KEEP_USERNAMES = ['falah', 'asasin', 'muse1', 'muse2', 'muse3', 'muse4', 'muse5'];
 
+// Password awal sederhana: Jhon (muse1) jhon123, Muse 2-5 muse<n>123.
 function musePassword(n) {
-  return `Arta-Muse-${n}-2026!`;
+  return n === 1 ? 'jhon123' : `muse${n}123`;
 }
 
 // Migrasi database lama ke Jhon (Muse 1) dan Muse 2-5 saja. Idempoten:
 // baris yang username lamanya sudah tidak ada dilewati. ID pengguna tetap,
 // jadi tugas/laporan/sesi mereka utuh; password awal direset ke pola
-// Arta-Muse-<nomor>-2026! (CEO/Supervisor tidak disentuh).
+// sederhana jhon123 / muse<n>123 (CEO/Supervisor tidak disentuh).
 const RENAME_MAP = [
   { from: 'gl.galih', to: 'muse1', name: 'Jhon', password: musePassword(1) },
   { from: 'leader.konten', to: 'muse2', name: 'Muse 2', password: musePassword(2) },
@@ -74,5 +79,5 @@ const DISPLAY_NAMES = {
 module.exports = {
   COMPANIES, LEADERS, EMPLOYEES, SAMPLE_TASKS, SAMPLE_REPORTS,
   musePassword, RENAME_MAP, REMOVE_USERNAMES, DISPLAY_NAMES,
-  CLEAN_RESET_VERSION, KEEP_USERNAMES,
+  CLEAN_RESET_VERSION, SIMPLE_PASSWORD_VERSION, KEEP_USERNAMES,
 };

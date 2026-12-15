@@ -118,7 +118,7 @@ async function seedIfEmpty() {
  * (produksi). Idempoten: hanya menyentuh baris yang username lamanya masih
  * ada; dijalankan tiap startup, setelah sekali berhasil tidak ada yang
  * diubah lagi. ID pengguna tetap, jadi tugas/laporan/sesi utuh.
- * Password awal direset ke pola Arta-Muse-<nomor>-2026! (akun CEO dan
+ * Password awal direset ke pola sederhana jhon123 / muse<n>123 (akun CEO dan
  * Supervisor tidak disentuh).
  */
 async function migrateMuseNumbering() {
@@ -185,8 +185,8 @@ async function removeExtraEmployees() {
  * mau masukin akun muse yang pertama"). Menghapus SEMUA tugas, laporan,
  * aktivitas, dan sesi (semua logout), menyisakan hanya 7 akun
  * (CEO, Supervisor, Jhon muse1, Muse 2 muse2, Muse 3 muse3, Muse 4 muse4,
- * Muse 5 muse5), dan mereset password awal muse1-5 ke
- * Arta-Muse-<nomor>-2026! (password CEO/Supervisor tidak disentuh).
+ * Muse 5 muse5), dan mereset password awal muse1-5 ke pola sederhana
+ * jhon123 / muse<n>123 (password CEO/Supervisor tidak disentuh).
  * Dijaga marker berversi di app_meta: hanya jalan sekali; restart
  * berikutnya tidak menghapus pekerjaan baru setelah reset.
  */
@@ -222,6 +222,31 @@ async function cleanResetOnce() {
      ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     [seed.CLEAN_RESET_VERSION]);
   console.log(`Reset bersih ${seed.CLEAN_RESET_VERSION}: tugas/laporan/aktivitas/sesi dikosongkan, tersisa 7 akun.`);
+  return true;
+}
+
+/**
+ * Penyederhanaan password satu kali (keputusan CEO: password lama
+ * susah). Jhon (muse1) menjadi jhon123, Muse 2-5 menjadi muse<n>123.
+ * Hanya mengubah password_hash muse1-5; tugas, laporan, aktivitas,
+ * sesi, dan akun CEO/Supervisor tidak disentuh (tidak ada wipe).
+ * Dijaga marker berversi di app_meta: hanya jalan sekali, restart
+ * berikutnya tidak mereset password yang sudah diganti CEO/karyawan.
+ */
+async function simplifyPasswordsOnce() {
+  const marker = await store.query(
+    'SELECT value FROM app_meta WHERE key = ?', ['simple_password_version']);
+  if (marker[0] && marker[0].value === seed.SIMPLE_PASSWORD_VERSION) return false;
+  for (let n = 1; n <= 5; n++) {
+    await store.exec(
+      'UPDATE users SET password_hash = ? WHERE username = ?',
+      [hashPassword(seed.musePassword(n)), `muse${n}`]);
+  }
+  await store.exec(
+    `INSERT INTO app_meta (key, value) VALUES ('simple_password_version', ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [seed.SIMPLE_PASSWORD_VERSION]);
+  console.log(`Password disederhanakan ${seed.SIMPLE_PASSWORD_VERSION}: Jhon jhon123, Muse 2-5 muse<n>123.`);
   return true;
 }
 
@@ -501,8 +526,8 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 403, { error: 'Hanya CEO yang bisa mereset password karyawan.' });
     }
     const { password } = await readJson(req);
-    if (!password || String(password).length < 8) {
-      return sendJson(res, 400, { error: 'Password baru minimal 8 karakter.' });
+    if (!password || String(password).length < 7) {
+      return sendJson(res, 400, { error: 'Password baru minimal 7 karakter.' });
     }
     const rows = await store.query('SELECT * FROM users WHERE id = ?', [Number(resetMatch[1])]);
     if (!rows[0]) return sendJson(res, 404, { error: 'Karyawan tidak ditemukan.' });
@@ -518,8 +543,8 @@ async function handleApi(req, res, pathname) {
     if (!verifyPassword(String(current_password || ''), me.password_hash)) {
       return sendJson(res, 401, { error: 'Password sekarang salah.' });
     }
-    if (!new_password || String(new_password).length < 8) {
-      return sendJson(res, 400, { error: 'Password baru minimal 8 karakter.' });
+    if (!new_password || String(new_password).length < 7) {
+      return sendJson(res, 400, { error: 'Password baru minimal 7 karakter.' });
     }
     await store.exec('UPDATE users SET password_hash = ? WHERE id = ?',
       [hashPassword(String(new_password)), me.id]);
@@ -547,6 +572,7 @@ async function main() {
   await removeExtraEmployees();
   await seedIfEmpty();
   await cleanResetOnce();
+  await simplifyPasswordsOnce();
   server.listen(PORT, () => {
     console.log(`ARTA COMPANY workspace jalan di http://localhost:${PORT} (db: ${store.kind})`);
   });
@@ -554,4 +580,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { server, store, seedIfEmpty, migrateMuseNumbering, removeExtraEmployees, cleanResetOnce };
+module.exports = { server, store, seedIfEmpty, migrateMuseNumbering, removeExtraEmployees, cleanResetOnce, simplifyPasswordsOnce };
