@@ -80,6 +80,61 @@ check("Hanya Jhon/Muse 2/Muse 3/Muse 4/Muse 5 (label Muse 1-5), Muse 6-35 tidak 
           for n in range(1, 6)) and
       not any(f"muse{n}" in by_user for n in range(6, 36)))
 
+# --- Chat: CEO ketuk Jhon, kirim perintah; Jhon baca + balas ---
+jhon_id = by_user["muse1"]["id"]
+status, data = call(ceo, "GET", "/api/chats")
+check("chat CEO: daftar 5 karyawan, kosong bersih, unread 0",
+      status == 200 and len(data["chats"]) == 5 and
+      all(c["last_message"] is None and c["unread"] == 0 for c in data["chats"]))
+status, data = call(ceo, "POST", f"/api/chats/{jhon_id}/messages",
+                    {"body": "Jhon, kerjakan tugas pertama ya."})
+check("CEO kirim pesan ke Jhon", status == 201 and data["message"]["body"].startswith("Jhon,"))
+status, data = call(ceo, "POST", f"/api/chats/{jhon_id}/messages", {"body": "   "})
+check("pesan kosong ditolak", status == 400)
+
+jhon = client()
+status, data = call(jhon, "POST", "/api/login", {"username": "muse1", "password": "jhon123"})
+check("Jhon login", status == 200 and data["user"]["name"] == "Jhon")
+status, data = call(jhon, "GET", "/api/chats")
+check("chat Jhon: hanya thread dirinya, 1 belum dibaca",
+      len(data["chats"]) == 1 and data["chats"][0]["employee"]["id"] == jhon_id and
+      data["chats"][0]["unread"] == 1)
+status, data = call(jhon, "GET", f"/api/chats/{jhon_id}/messages")
+check("Jhon baca pesan CEO",
+      len(data["messages"]) == 1 and data["messages"][0]["body"].startswith("Jhon,"))
+status, data = call(jhon, "GET", "/api/chats")
+check("setelah dibuka unread Jhon jadi 0", data["chats"][0]["unread"] == 0)
+status, data = call(jhon, "POST", f"/api/chats/{jhon_id}/messages",
+                    {"body": "Siap CEO, sedang saya kerjakan."})
+check("Jhon balas chat CEO", status == 201)
+status, data = call(ceo, "GET", "/api/chats")
+jhon_chat = next(c for c in data["chats"] if c["employee"]["id"] == jhon_id)
+check("CEO: balasan Jhon belum dibaca + jadi pesan terakhir",
+      jhon_chat["unread"] == 1 and jhon_chat["last_message"]["body"].startswith("Siap CEO"))
+status, data = call(ceo, "GET", f"/api/chats/{jhon_id}/messages")
+check("CEO baca thread Jhon (2 pesan, urut)",
+      [m["body"][:4] for m in data["messages"]] == ["Jhon", "Siap"])
+status, data = call(ceo, "GET", "/api/chats")
+check("setelah dibuka unread CEO jadi 0",
+      next(c for c in data["chats"] if c["employee"]["id"] == jhon_id)["unread"] == 0)
+
+# Karyawan lain tidak bisa mengintip/mengirim ke thread Jhon
+muse2c = client()
+call(muse2c, "POST", "/api/login", {"username": "muse2", "password": "muse2123"})
+status, data = call(muse2c, "GET", f"/api/chats/{jhon_id}/messages")
+check("Muse 2 ditolak baca thread Jhon", status == 403)
+status, data = call(muse2c, "POST", f"/api/chats/{jhon_id}/messages", {"body": "halo"})
+check("Muse 2 ditolak kirim ke thread Jhon", status == 403)
+status, data = call(muse2c, "GET", "/api/chats")
+check("chat Muse 2 hanya thread dirinya",
+      len(data["chats"]) == 1 and data["chats"][0]["employee"]["username"] == "muse2")
+
+# Supervisor juga bisa chat karyawan
+spv_chat = client()
+call(spv_chat, "POST", "/api/login", {"username": "asasin", "password": "AsasinSPV-2026!"})
+status, data = call(spv_chat, "GET", "/api/chats")
+check("chat Supervisor: daftar 5 karyawan", status == 200 and len(data["chats"]) == 5)
+
 # Supervisor memberi tugas ke karyawan
 spv = client()
 status, data = call(spv, "POST", "/api/login", {"username": "asasin", "password": "AsasinSPV-2026!"})
@@ -188,6 +243,10 @@ check("reset bersih DB lama: 7 akun, 0 tugas, 0 laporan",
       dash["stats"]["users_total"] == 7 and dash["stats"]["tasks"]["total"] == 0 and len(dash["reports"]) == 0)
 check("reset bersih DB lama: aktivitas lama hilang",
       all(a["action"] == "login" for a in dash["activity"]))
+status, data = call(ceo, "GET", "/api/chats")
+check("reset bersih: semua chat kosong lagi",
+      len(data["chats"]) == 5 and
+      all(c["last_message"] is None and c["unread"] == 0 for c in data["chats"]))
 # Jhon (Muse 1) masuk pertama dengan password awal hasil reset, tulis laporan baru
 muse1_client = client()
 status, data = call(muse1_client, "POST", "/api/login", {"username": "muse1", "password": "jhon123"})

@@ -171,6 +171,9 @@ async function removeExtraEmployees() {
   await store.exec(
     `DELETE FROM tasks WHERE assignee_id IN (${idList}) OR assigner_id IN (${idList})`,
     [...ids, ...ids]);
+  await store.exec(
+    `DELETE FROM messages WHERE employee_id IN (${idList}) OR sender_id IN (${idList})`,
+    [...ids, ...ids]);
   await store.exec(`DELETE FROM reports WHERE user_id IN (${idList})`, ids);
   await store.exec(`DELETE FROM activity WHERE user_id IN (${idList})`, ids);
   await store.exec(`DELETE FROM sessions WHERE user_id IN (${idList})`, ids);
@@ -195,6 +198,7 @@ async function cleanResetOnce() {
     'SELECT value FROM app_meta WHERE key = ?', ['clean_reset_version']);
   if (marker[0] && marker[0].value === seed.CLEAN_RESET_VERSION) return false;
 
+  await store.exec('DELETE FROM messages');
   await store.exec('DELETE FROM reports');
   await store.exec('DELETE FROM tasks');
   await store.exec('DELETE FROM activity');
@@ -462,6 +466,79 @@ async function handleApi(req, res, pathname) {
         })),
       },
     });
+  }
+
+  /* ---- Chat CEO/Supervisor <-> karyawan ----
+     Satu thread per karyawan (employee_id). CEO & Supervisor bisa chat
+     semua karyawan; karyawan hanya thread dirinya. Pesan CEO masuk ke
+     thread karyawan; karyawan membalas di thread yang sama saat ia
+     mengecek kantor (bukan real-time detik yang sama). */
+  const isChatManager = me.role === 'ceo' || me.role === 'supervisor';
+  const canAccessThread = (employeeId) =>
+    isChatManager || Number(employeeId) === me.id;
+
+  if (pathname === '/api/chats' && req.method === 'GET') {
+    const users = await allUsers();
+    const employees = users.filter((u) =>
+      u.role !== 'ceo' && u.role !== 'supervisor' && canAccessThread(u.id));
+    const chats = [];
+    for (const emp of employees) {
+      const last = await store.query(
+        'SELECT * FROM messages WHERE employee_id = ? ORDER BY id DESC LIMIT 1', [emp.id]);
+      const unread = await store.query(
+        'SELECT COUNT(*) AS n FROM messages WHERE employee_id = ? AND sender_id <> ? AND read_at IS NULL',
+        [emp.id, me.id]);
+      chats.push({
+        employee: publicUser(emp),
+        last_message: last[0] || null,
+        unread: unread[0].n,
+      });
+    }
+    // Yang ada pesan terbaru di atas; sisanya urut nama karyawan.
+    chats.sort((a, b) => {
+      const ta = a.last_message ? a.last_message.id : 0;
+      const tb = b.last_message ? b.last_message.id : 0;
+      return tb - ta || a.employee.id - b.employee.id;
+    });
+    return sendJson(res, 200, { chats });
+  }
+
+  const chatMatch = pathname.match(/^\/api\/chats\/(\d+)\/messages$/);
+  if (chatMatch && (req.method === 'GET' || req.method === 'POST')) {
+    const employeeId = Number(chatMatch[1]);
+    const users = await allUsers();
+    const employee = users.find((u) => u.id === employeeId);
+    if (!employee || employee.role === 'ceo' || employee.role === 'supervisor') {
+      return sendJson(res, 404, { error: 'Karyawan tidak ditemukan.' });
+    }
+    if (!canAccessThread(employeeId)) {
+      return sendJson(res, 403, { error: 'Itu bukan ruang chatmu.' });
+    }
+    if (req.method === 'GET') {
+      // Membuka thread = membaca: tandai pesan lawan bicara sudah dibaca.
+      await store.exec(
+        "UPDATE messages SET read_at = datetime('now') WHERE employee_id = ? AND sender_id <> ? AND read_at IS NULL",
+        [employeeId, me.id]);
+      const rows = await store.query(
+        'SELECT * FROM messages WHERE employee_id = ? ORDER BY id DESC LIMIT 200', [employeeId]);
+      return sendJson(res, 200, {
+        employee: publicUser(employee),
+        messages: rows.reverse(),
+      });
+    }
+    const { body } = await readJson(req);
+    const text = String(body || '').trim();
+    if (!text) return sendJson(res, 400, { error: 'Pesan kosong.' });
+    if (text.length > 4000) return sendJson(res, 400, { error: 'Pesan terlalu panjang.' });
+    const r = await store.exec(
+      'INSERT INTO messages (employee_id, sender_id, body) VALUES (?, ?, ?)',
+      [employeeId, me.id, text]);
+    await logActivity(me.id, 'chat',
+      me.id === employeeId
+        ? `${me.name} membalas chat CEO/Supervisor.`
+        : `${me.name} mengirim pesan chat ke ${employee.name}.`);
+    const rows = await store.query('SELECT * FROM messages WHERE id = ?', [r.lastInsertRowid]);
+    return sendJson(res, 201, { message: rows[0] });
   }
 
   if (pathname === '/api/tasks' && req.method === 'POST') {

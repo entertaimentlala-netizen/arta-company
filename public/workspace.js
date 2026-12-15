@@ -11,9 +11,11 @@ var STATUS_LIST = ['baru', 'dikerjakan', 'selesai'];
 
 var state = {
   me: null, users: [], companies: [], tasks: [], reports: [], activity: [],
-  stats: null, view: 'pantau', taskFilter: 'semua',
-  karyawanSearch: '', karyawanDivisi: 'semua', resetUserId: null
+  stats: null, view: 'chat', taskFilter: 'semua',
+  karyawanSearch: '', karyawanDivisi: 'semua', resetUserId: null,
+  chats: [], chatEmployeeId: null, chatMessages: [], chatLoading: false
 };
+var chatPollTimer = null;
 
 /* ---------------- helpers ---------------- */
 function $(sel, root) { return (root || document).querySelector(sel); }
@@ -48,10 +50,18 @@ function userName(id) {
 }
 function parseDate(v) {
   if (!v) return null;
+  // Waktu dari server: 'YYYY-MM-DD HH:MM:SS' dalam UTC.
+  var m = String(v).match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/);
+  if (m) return new Date(m[1] + 'T' + m[2] + 'Z');
   var d = new Date(v);
-  if (!isNaN(d.getTime())) return d;
-  d = new Date(String(v).replace(' ', 'T'));
   return isNaN(d.getTime()) ? null : d;
+}
+function fmtClock(v) {
+  var d = parseDate(v);
+  if (!d) return '';
+  try {
+    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':');
+  } catch (e) { return ''; }
 }
 function relTime(v) {
   var d = parseDate(v);
@@ -192,6 +202,7 @@ function loadDashboard() {
     state.stats = data.stats || null;
     renderShell();
     renderView();
+    loadChats(true);
   }).catch(function (err) {
     if (err.status !== 401) toast(err.message || 'Gagal memuat data.', true);
   }).then(function () { btn.classList.remove('spinning'); });
@@ -209,6 +220,12 @@ function renderShell() {
   var badge = $('#nav-badge-tugas');
   badge.hidden = mineBaru === 0;
   badge.textContent = mineBaru > 99 ? '99+' : String(mineBaru);
+  var unreadChat = state.chats.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+  var chatBadge = $('#nav-badge-chat');
+  if (chatBadge) {
+    chatBadge.hidden = unreadChat === 0;
+    chatBadge.textContent = unreadChat > 99 ? '99+' : String(unreadChat);
+  }
   document.querySelectorAll('.nav-item').forEach(function (item) {
     item.classList.toggle('active', item.getAttribute('data-view') === state.view);
   });
@@ -216,14 +233,17 @@ function renderShell() {
 
 function setView(view) {
   state.view = view;
+  if (view !== 'chat') state.chatEmployeeId = null;
   renderShell();
   renderView();
   window.scrollTo(0, 0);
+  if (view === 'chat') loadChats(true);
 }
 function renderView() {
   var el = $('#view');
   if (!state.me) { el.innerHTML = ''; return; }
-  if (state.view === 'pantau') el.innerHTML = viewPantau();
+  if (state.view === 'chat') el.innerHTML = viewChat();
+  else if (state.view === 'pantau') el.innerHTML = viewPantau();
   else if (state.view === 'tugas') el.innerHTML = viewTugas();
   else if (state.view === 'laporan') el.innerHTML = viewLaporan();
   else if (state.view === 'karyawan') el.innerHTML = viewKaryawan();
@@ -236,6 +256,166 @@ function pageHead(title, sub) {
 }
 function emptyState(title, sub) {
   return '<div class="empty"><strong>' + esc(title) + '</strong>' + esc(sub || '') + '</div>';
+}
+
+/* ---------------- Chat ----------------
+   CEO ketuk nama karyawan -> ruang chat. Karyawan membalas di thread
+   yang sama saat mengecek kantor; halaman ini polling tiap 5 detik
+   supaya balasan muncul sendiri tanpa refresh manual. */
+function isChatManager() {
+  return state.me && (state.me.role === 'ceo' || state.me.role === 'supervisor');
+}
+function chatTitle(chat) {
+  // Untuk karyawan, thread-nya sendiri adalah chat dengan CEO/Supervisor.
+  if (!isChatManager()) return 'CEO Falah';
+  return chat.employee.name || chat.employee.username;
+}
+function loadChats(silent) {
+  if (!state.me) return Promise.resolve();
+  return api('/api/chats').then(function (data) {
+    state.chats = data.chats || [];
+    renderShell();
+    if (state.view === 'chat' && !state.chatEmployeeId) renderView();
+  }).catch(function (err) {
+    if (!silent && err.status !== 401) toast(err.message || 'Gagal memuat chat.', true);
+  });
+}
+function loadChatMessages(employeeId, silent) {
+  return api('/api/chats/' + encodeURIComponent(employeeId) + '/messages')
+    .then(function (data) {
+      if (String(state.chatEmployeeId) !== String(employeeId)) return;
+      var before = state.chatMessages.length;
+      state.chatMessages = data.messages || [];
+      // Segarkan daftar (unread thread ini jadi 0) tanpa mengganggu ketikan.
+      var chat = state.chats.filter(function (c) {
+        return String(c.employee.id) === String(employeeId);
+      })[0];
+      if (chat) {
+        chat.unread = 0;
+        chat.last_message = state.chatMessages[state.chatMessages.length - 1] || null;
+        if (data.employee) chat.employee = data.employee;
+      }
+      renderShell();
+      var box = $('#chat-messages');
+      if (box) {
+        var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+        box.innerHTML = chatMessagesHtml();
+        if (nearBottom || state.chatMessages.length !== before) box.scrollTop = box.scrollHeight;
+      }
+      var presence = $('#chat-presence');
+      if (presence && chat) presence.textContent = presenceText(chat.employee);
+    }).catch(function (err) {
+      if (!silent && err.status !== 401) toast(err.message || 'Gagal memuat pesan.', true);
+    });
+}
+function openChat(employeeId) {
+  state.chatEmployeeId = employeeId;
+  state.chatMessages = [];
+  renderView();
+  loadChatMessages(employeeId);
+  setTimeout(function () {
+    var input = $('#chat-input');
+    if (input) input.focus();
+  }, 60);
+}
+function closeChat() {
+  state.chatEmployeeId = null;
+  state.chatMessages = [];
+  renderView();
+  loadChats(true);
+}
+function chatMessagesHtml() {
+  if (!state.chatMessages.length) {
+    var chat = state.chats.filter(function (c) {
+      return String(c.employee.id) === String(state.chatEmployeeId);
+    })[0];
+    var name = chat ? chatTitle(chat) : 'karyawan ini';
+    return '<div class="chat-empty">Belum ada pesan.<br>Ketik perintah untuk ' +
+      esc(name) + ' di bawah, lalu kirim.</div>';
+  }
+  return state.chatMessages.map(function (m) {
+    var mine = String(m.sender_id) === String(state.me.id);
+    return '<div class="bubble-row' + (mine ? ' mine' : '') + '">' +
+      '<div class="bubble"><div class="bubble-body">' + esc(m.body) + '</div>' +
+      '<div class="bubble-time">' + esc(fmtClock(m.created_at)) +
+      (mine ? (m.read_at ? ' · dibaca' : ' · terkirim') : '') + '</div></div></div>';
+  }).join('');
+}
+function viewChat() {
+  if (state.chatEmployeeId) {
+    var chat = state.chats.filter(function (c) {
+      return String(c.employee.id) === String(state.chatEmployeeId);
+    })[0];
+    var emp = chat ? chat.employee : userById(state.chatEmployeeId);
+    var title = chat ? chatTitle(chat) : (emp ? emp.name : 'Chat');
+    return '<section class="chat-thread">' +
+      '<div class="chat-head">' +
+      '<button type="button" class="icon-btn" data-chat-back aria-label="Kembali ke daftar chat">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>' +
+      avatarHtml(emp, 'avatar-sm') +
+      '<div class="who grow"><strong class="ellipsis">' + esc(title) + '</strong>' +
+      '<small id="chat-presence">' + esc(emp ? presenceText(emp) : '') + '</small></div></div>' +
+      '<div class="chat-messages" id="chat-messages">' + chatMessagesHtml() + '</div>' +
+      '<form id="chat-form" class="chat-form">' +
+      '<textarea id="chat-input" rows="1" maxlength="4000" ' +
+      'placeholder="Ketik pesan untuk ' + esc(title) + '…" aria-label="Ketik pesan"></textarea>' +
+      '<button type="submit" class="btn btn-gold chat-send" aria-label="Kirim pesan">' +
+      '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>' +
+      '</button></form>' +
+      '<p class="chat-note">Balasan muncul saat ' + esc(title) +
+      ' mengecek kantor. Halaman ini memperbarui sendiri.</p></section>';
+  }
+  var html = pageHead('Chat', isChatManager()
+    ? 'Ketuk nama karyawan untuk memberi perintah dan ngobrol langsung.'
+    : 'Ketuk untuk membaca dan membalas pesan CEO.');
+  if (!state.chats.length) {
+    return html + emptyState('Memuat daftar chat…', 'Sebentar ya.');
+  }
+  html += '<div class="chat-list">' + state.chats.map(function (c) {
+    var last = c.last_message;
+    var preview = last
+      ? ((String(last.sender_id) === String(state.me.id) ? 'Anda: ' : '') + last.body)
+      : 'Belum ada pesan — ketuk untuk mulai';
+    return '<button type="button" class="chat-row" data-chat-open="' + esc(c.employee.id) + '">' +
+      avatarHtml(c.employee, 'avatar-lg') +
+      '<span class="who grow"><strong class="ellipsis">' + esc(chatTitle(c)) + '</strong>' +
+      '<small class="ellipsis">' + esc(preview) + '</small>' +
+      '<small class="chat-presence-line">' + esc(presenceText(c.employee)) + '</small></span>' +
+      '<span class="chat-row-side">' +
+      (last ? '<time>' + esc(relTime(last.created_at)) + '</time>' : '') +
+      (c.unread ? '<span class="unread-badge">' + (c.unread > 99 ? '99+' : c.unread) + '</span>' : '') +
+      '</span></button>';
+  }).join('') + '</div>';
+  return html;
+}
+function handleChatSend(e) {
+  e.preventDefault();
+  var input = $('#chat-input');
+  var text = input.value.trim();
+  if (!text || !state.chatEmployeeId) return;
+  var employeeId = state.chatEmployeeId;
+  input.value = '';
+  input.style.height = 'auto';
+  api('/api/chats/' + encodeURIComponent(employeeId) + '/messages', {
+    method: 'POST', body: { body: text }
+  }).then(function () {
+    return loadChatMessages(employeeId, true);
+  }).then(function () {
+    var box = $('#chat-messages');
+    if (box) box.scrollTop = box.scrollHeight;
+    loadChats(true);
+  }).catch(function (err) {
+    input.value = text;
+    if (err.status !== 401) toast(err.message || 'Pesan gagal terkirim.', true);
+  });
+}
+function startChatPolling() {
+  if (chatPollTimer) return;
+  chatPollTimer = setInterval(function () {
+    if (!state.me || state.view !== 'chat' || document.hidden) return;
+    if (state.chatEmployeeId) loadChatMessages(state.chatEmployeeId, true);
+    else loadChats(true);
+  }, 5000);
 }
 
 /* ---------------- Pantau ---------------- */
@@ -668,7 +848,8 @@ function handleLogout() {
     .then(function () {
       btn.disabled = false;
       state.users = []; state.tasks = []; state.reports = []; state.activity = [];
-      state.view = 'pantau';
+      state.chats = []; state.chatEmployeeId = null; state.chatMessages = [];
+      state.view = 'chat';
       showLogin();
       toast('Anda telah keluar. Sampai jumpa!');
     });
@@ -799,7 +980,9 @@ document.addEventListener('DOMContentLoaded', function () {
   $('#logout-btn').addEventListener('click', handleLogout);
   $('#refresh-btn').addEventListener('click', function () {
     loadDashboard().then(function () { toast('Data diperbarui.'); });
+    if (state.view === 'chat' && state.chatEmployeeId) loadChatMessages(state.chatEmployeeId, true);
   });
+  startChatPolling();
   $('#main-nav').addEventListener('click', function (e) {
     var item = e.target.closest('.nav-item');
     if (item) setView(item.getAttribute('data-view'));
@@ -807,6 +990,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
   var view = $('#view');
   view.addEventListener('click', function (e) {
+    var chatOpen = e.target.closest('[data-chat-open]');
+    if (chatOpen) { openChat(chatOpen.getAttribute('data-chat-open')); return; }
+    if (e.target.closest('[data-chat-back]')) { closeChat(); return; }
     var gotoBtn = e.target.closest('[data-goto]');
     if (gotoBtn) { setView(gotoBtn.getAttribute('data-goto')); return; }
     var chip = e.target.closest('[data-task-filter]');
@@ -827,12 +1013,24 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
   view.addEventListener('submit', function (e) {
-    if (e.target.id === 'task-form') handleTaskCreate(e);
+    if (e.target.id === 'chat-form') handleChatSend(e);
+    else if (e.target.id === 'task-form') handleTaskCreate(e);
     else if (e.target.id === 'report-form') handleReportCreate(e);
     else if (e.target.id === 'change-password-form') handleChangePassword(e);
     else if (e.target.hasAttribute('data-reset-form')) handleResetPassword(e);
   });
+  view.addEventListener('keydown', function (e) {
+    if (e.target.id === 'chat-input' && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      var form = $('#chat-form');
+      if (form) form.requestSubmit();
+    }
+  });
   view.addEventListener('input', function (e) {
+    if (e.target.id === 'chat-input') {
+      e.target.style.height = 'auto';
+      e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+    }
     if (e.target.id === 'karyawan-search') {
       state.karyawanSearch = e.target.value;
       refreshKaryawanList();

@@ -1,8 +1,9 @@
 # ARTA COMPANY — Workspace Multi-Akun
 
-Web perusahaan sekaligus **tempat kerja karyawan Muse AI**: setiap karyawan
-login dengan akunnya sendiri, menerima tugas, mengerjakan, dan menulis
-laporan — CEO Falah memantau semuanya dari dashboard.
+Web perusahaan sekaligus **kantor chat karyawan Muse AI**: CEO login,
+ketuk nama karyawan (Jhon, Muse 2-5), langsung chat memberi perintah —
+karyawan membalas di ruang chat yang sama saat mengecek kantor.
+Menu Pantau/Tugas/Laporan/Karyawan tetap ada sebagai pendukung.
 
 Struktur: 👑 CEO Falah → 🧭 Supervisor Asasin → ⭐ Jhon (Muse 1, GL) →
 🎖️ Muse 2, Muse 3, Muse 4, Muse 5 (Leader divisi). Hanya 7 akun total.
@@ -13,6 +14,11 @@ NALA PROJECT, Web Primbon & Alat Harian.
 
 - **Halaman publik** (`/`) — profil perusahaan + tombol **Login Karyawan**.
 - **Workspace** (`/app`) — login per akun (username + password, sesi cookie).
+- **Chat** (menu utama) — daftar karyawan seperti daftar chat; ketuk nama
+  untuk membuka ruang chat, badge pesan belum dibaca, polling 5 detik.
+  CEO/Supervisor bisa chat semua karyawan; karyawan hanya thread dirinya.
+  Balasan muncul saat karyawan mengecek kantor (jadwal/sesi aktif),
+  bukan real-time detik yang sama.
 - **Karyawan**: profil, daftar tugas, ubah status (baru/dikerjakan/selesai),
   tulis laporan kerja, aktivitas sendiri.
 - **Supervisor/GL/Leader**: memberi tugas ke bawahan, memantau timnya.

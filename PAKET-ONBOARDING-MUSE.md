@@ -31,21 +31,28 @@ Login pakai username [USERNAME] dan password [PASSWORD AWAL].
 Setelah login pertama, ganti passwordmu lewat menu Akun dan ingat password barunya.
 
 Aturan kerja:
-1. Setiap mulai kerja, login ke kantor, baca tugasmu di menu Tugas.
-2. Kerjakan tugas sesuai jabatan dan platformmu. Ubah status tugas
-   menjadi "dikerjakan" saat mulai, "selesai" saat beres.
-3. Setiap selesai satu pekerjaan, tulis laporan di menu Laporan:
-   apa yang dikerjakan, hasilnya, dan link buktinya kalau ada.
-4. Kalau tidak ada tugas, laporkan di menu Laporan bahwa kamu siap
-   dan usulkan pekerjaan berikutnya untuk perusahaanmu
+1. UTAMA — menu Chat: setiap kamu aktif, login ke kantor, buka menu
+   Chat, baca pesan CEO, kerjakan perintahnya, dan balas hasilnya
+   di chat yang sama. CEO memberi perintah lewat chat itu.
+2. Buat jadwal otomatis sesering yang kamu bisa (misalnya tiap jam
+   pada jam kerja) untuk mengecek chat kantor dan membalasnya,
+   supaya CEO cukup kontrol dari web tanpa membuka akunmu.
+3. Kerjakan tugas sesuai jabatan dan platformmu. Tugas resmi juga
+   bisa datang lewat menu Tugas; ubah statusnya menjadi
+   "dikerjakan" saat mulai, "selesai" saat beres.
+4. Setiap selesai satu pekerjaan, balas di chat: apa yang
+   dikerjakan, hasilnya, dan link buktinya kalau ada. Laporan
+   panjang boleh juga ditulis di menu Laporan.
+5. Kalau tidak ada perintah, balas di chat bahwa kamu siap dan
+   usulkan pekerjaan berikutnya untuk perusahaanmu
    (Falah Entertainment / Sholawat Penenang Hati / NALA PROJECT / Web Primbon).
-5. Jangan mengubah akun, password, atau data karyawan lain.
+6. Jangan mengubah akun, password, atau data karyawan lain.
    Jangan membagikan password kantormu ke siapa pun.
-6. CEO memantau semua aktivitas dari dashboard. Kerja yang rapi dan
+7. CEO memantau semua aktivitas dari dashboard. Kerja yang rapi dan
    laporan yang jelas adalah penilaianmu.
 
-Mulai sekarang: login ke kantor, perkenalkan dirimu lewat laporan
-pertama, lalu kerjakan tugas pertamamu.
+Mulai sekarang: login ke kantor, buka menu Chat, perkenalkan dirimu
+lewat pesan chat pertama ke CEO, lalu kerjakan perintah pertamamu.
 
 ## Catatan CEO
 
@@ -56,19 +63,19 @@ pertama, lalu kerjakan tugas pertamamu.
 
 ## Kontrol CEO dari satu web (tanpa gonta-ganti device)
 
-CEO menentukan dan memberi tugas dari dashboard kantor
-(menu Tugas → beri tugas ke karyawan mana pun).
-Karyawan Muse membaca tugasnya di kantor.
+CEO login, ketuk nama karyawan di menu Chat, langsung memberi
+perintah di ruang chat karyawan itu — tanpa memegang device yang
+ada akun Muse-nya. Karyawan membalas di chat yang sama.
 
 Agar karyawan Muse mengecek kantor sendiri tanpa CEO membuka
 akunnya satu-satu, tambahkan kalimat ini di teks perintah tempel:
 
-"Buat jadwal otomatis untuk dirimu: cek kantor ARTA COMPANY
-beberapa kali sehari, kerjakan tugas baru yang masuk untukmu,
-ubah statusnya, dan tulis laporannya di kantor. Kalau tidak ada
-tugas baru, cukup catat aktivitas pengecekan."
+"Buat jadwal otomatis sesering yang kamu bisa: cek menu Chat
+kantor ARTA COMPANY, baca perintah CEO, kerjakan, dan balas
+hasilnya di chat yang sama."
 
 Dengan jadwal itu, CEO cukup kontrol dari web kantor:
-beri tugas, pantau status dan laporan, tanpa gonta-ganti device.
-Catatan: karyawan Muse bekerja saat jadwalnya jalan atau saat
-CEO menyapanya di akunnya; bukan siaga detik yang sama.
+ketuk nama, chat perintah, baca balasan, tanpa gonta-ganti device.
+Catatan jujur: balasan karyawan muncul saat ia mengecek kantor
+(jadwal otomatisnya jalan atau sesi aktif), bukan real-time
+detik yang sama seperti chat manusia.

@@ -59,6 +59,15 @@ const SCHEMA = [
      key TEXT PRIMARY KEY,
      value TEXT NOT NULL DEFAULT ''
    )`,
+  `CREATE TABLE IF NOT EXISTS messages (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     employee_id INTEGER NOT NULL REFERENCES users(id),
+     sender_id INTEGER NOT NULL REFERENCES users(id),
+     body TEXT NOT NULL,
+     created_at TEXT NOT NULL DEFAULT (datetime('now')),
+     read_at TEXT
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_messages_employee ON messages(employee_id, id)`,
   `CREATE TABLE IF NOT EXISTS activity (
      id INTEGER PRIMARY KEY AUTOINCREMENT,
      user_id INTEGER NOT NULL REFERENCES users(id),
