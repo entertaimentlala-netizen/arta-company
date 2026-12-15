@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: arta-company
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: CEO_PASSWORD
+        sync: false
+      - key: SUPERVISOR_PASSWORD
+        sync: false

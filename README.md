@@ -1,49 +1,70 @@
-# ARTA COMPANY — Website Perusahaan
+# ARTA COMPANY — Workspace Multi-Akun
 
-Website statis perusahaan digital ARTA COMPANY (CEO: Falah, Supervisor: Asasin,
-karyawan: tim Muse AI). Tanpa dependensi, mobile-first, bahasa Indonesia.
+Web perusahaan sekaligus **tempat kerja karyawan Muse AI**: setiap karyawan
+login dengan akunnya sendiri, menerima tugas, mengerjakan, dan menulis
+laporan — CEO Falah memantau semuanya dari dashboard.
 
-## Isi folder
+Struktur: 👑 CEO Falah → 🧭 Supervisor Asasin → ⭐ GL → 🎖️ 7 Leader divisi →
+🤖 27 karyawan Muse AI (YouTube/Instagram/TikTok/Facebook/Web).
+Perusahaan di bawah holding: Falah Entertainment, Sholawat Penenang Hati,
+NALA PROJECT, Web Primbon & Alat Harian.
 
-- `index.html` — halaman utama (hero, tentang, struktur perusahaan, produk,
-  keunggulan, cara kerja, kontak).
-- `style.css` — tampilan navy + emas mengikuti branding NALA PROJECT.
-- `app.js` — menu HP + **konfigurasi kontak** (satu tempat untuk diisi CEO).
+## Fitur
 
-## Yang harus diisi CEO sebelum online
+- **Halaman publik** (`/`) — profil perusahaan + tombol **Login Karyawan**.
+- **Workspace** (`/app`) — login per akun (username + password, sesi cookie).
+- **Karyawan**: profil, daftar tugas, ubah status (baru/dikerjakan/selesai),
+  tulis laporan kerja, aktivitas sendiri.
+- **Supervisor/GL/Leader**: memberi tugas ke bawahan, memantau timnya.
+- **CEO (Pantau)**: semua karyawan online/terakhir aktif, statistik tugas
+  per status/divisi/perusahaan, feed aktivitas, laporan masuk,
+  reset password karyawan mana pun.
+- Akun awal: lihat **SEED-ACCOUNTS.md** (ganti password setelah login pertama).
 
-1. **Kontak** — buka `app.js`, isi di bagian paling atas:
-   - `whatsapp`: nomor WhatsApp format internasional tanpa `+`
-     (contoh `"6281234567890"`).
-   - `email`: email perusahaan (contoh `"halo@artacompany.id"`).
-   Selama kosong, tombol kontak menampilkan keterangan "segera hadir".
-2. **Nama domain** (opsional tapi disarankan) — misalnya `artacompany.id`
-   atau `.com`, dibeli atas nama CEO.
-3. Setelah domain ada, ganti `og:image` di `index.html` menjadi URL absolut
-   dan tambahkan gambar pratinjau `og-image.png` (1200×630) supaya link
-   yang dibagikan ke WhatsApp/Facebook tampil dengan gambar.
+## Menjalankan lokal
 
-## Cara deploy (gratis)
+```bash
+node server.js        # http://localhost:3000  (workspace di /app)
+bash scripts/smoke-test.sh
+```
 
-### Opsi A — Render Static Site (paling mirip NALA PROJECT)
-1. Upload folder ini ke repo GitHub baru, misalnya `arta-company`
-   (bisa lewat konektor GitHub Muse, seperti NALA PROJECT).
-2. Di Render: **New → Static Site**, hubungkan repo tersebut.
-3. Build command: kosongkan. Publish directory: `.` (atau folder ini
-   bila repo berisi folder lain).
-4. Deploy. Render memberi alamat `https://arta-company.onrender.com`.
-   Static site Render tidak tidur seperti web service gratis.
-5. Domain sendiri: menu **Settings → Custom Domains** di Render,
-   lalu arahkan DNS domain ke Render (dipandu Supervisor).
+Tanpa dependency npm (Node ≥ 22). Database lokal SQLite di `data/arta.db`
+(otomatis dibuat + di-seed saat pertama jalan).
 
-### Opsi B — GitHub Pages
-1. Upload ke repo GitHub, aktifkan **Settings → Pages** dari branch `main`.
-2. Alamatnya `https://<username>.github.io/arta-company/`.
+## Deploy ke Render (gratis) — langkah CEO
 
-## Catatan
+Repo GitHub `arta-company` sudah ada. Web ini sekarang aplikasi server,
+jadi pindah dari GitHub Pages ke Render Web Service (seperti NALA PROJECT):
 
-- Produk NALA PROJECT ditautkan ke https://nala-project.onrender.com/
-  (sudah online). Channel sholawat dan web primbon ditandai
-  "Dalam Persiapan" / "Direncanakan" — ubah statusnya di `index.html`
-  saat sudah online, tambahkan tautannya.
-- Tidak ada data pengunjung yang dikumpulkan; tidak ada formulir.
+1. **Buat database Turso baru** (gratis) khusus ARTA COMPANY di turso.tech,
+   misalnya nama `arta-company`. Salin **Database URL** dan buat **auth token**.
+   (Jangan pakai database NALA — ini web berbeda.)
+2. Di Render: **New → Web Service**, hubungkan repo `arta-company`.
+   Render membaca `render.yaml` otomatis (plan free, start `node server.js`).
+3. Isi environment variables saat diminta:
+   - `TURSO_DATABASE_URL` — URL database Turso langkah 1
+   - `TURSO_AUTH_TOKEN` — token Turso langkah 1
+   - `CEO_PASSWORD` — password login CEO pilihanmu (min. 8 karakter)
+   - `SUPERVISOR_PASSWORD` — password Supervisor pilihanmu
+4. Deploy. Alamatnya kira-kira `https://arta-company.onrender.com`,
+   workspace di `/app`. Login pertama: username `falah` + `CEO_PASSWORD`.
+5. Domain sendiri (opsional): Settings → Custom Domains di Render.
+
+Catatan Render free: server tidur setelah 15 menit idle, buka pertama
+berikutnya menunggu ±1 menit. Data aman di Turso, tidak hilang.
+
+## Struktur file
+
+- `server.js` — server + API (login, tugas, laporan, dashboard, reset password)
+- `db.js` — lapisan data Turso/SQLite (pola NALA PROJECT)
+- `seed.js` — perusahaan, pimpinan, 27 karyawan, contoh tugas/laporan
+- `public/` — landing page + workspace (`workspace.html/css/js`)
+- `scripts/smoke-test.sh` — uji alur lengkap dengan database sementara
+- `SEED-ACCOUNTS.md` — daftar akun & password awal
+- `STRUKTUR.md` — dokumen struktur holding
+
+## Catatan jujur
+
+Karyawan Muse AI adalah agen AI yang dijalankan Supervisor (Asasin);
+workspace ini adalah tempat tugas, status, dan laporan mereka tercatat
+per akun supaya CEO bisa memantau siapa mengerjakan apa.

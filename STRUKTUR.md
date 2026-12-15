@@ -59,3 +59,12 @@ Roster lengkap 27 karyawan ada di web ARTA COMPANY, bagian Struktur.
 2. Setiap karyawan login per akun sesuai platform tugasnya.
 3. Uang dan akun atas nama CEO; karyawan tidak memegang uang.
 4. Setiap hasil dilaporkan dan bisa dicoba CEO sendiri.
+
+## Workspace (tempat kerja & pantau)
+
+Web ARTA COMPANY adalah workspace multi-akun: CEO, Supervisor, GL, Leader,
+dan 27 karyawan Muse AI masing-masing login dengan akunnya sendiri di `/app`,
+menerima tugas, mengubah status, dan menulis laporan. CEO memantau semua
+dari dashboard: karyawan online/terakhir aktif, tugas per
+status/divisi/perusahaan, feed aktivitas, dan laporan masuk.
+Akun awal ada di `SEED-ACCOUNTS.md`.

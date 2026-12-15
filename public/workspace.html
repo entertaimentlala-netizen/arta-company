@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>ARTA COMPANY — Workspace</title>
+<link rel="stylesheet" href="workspace.css">
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<section id="login-screen" class="login-screen" hidden>
+  <div class="login-card">
+    <div class="brand-mark" aria-hidden="true">A</div>
+    <h1 class="brand-name">ARTA <span>COMPANY</span></h1>
+    <p class="login-sub">Workspace internal perusahaan.<br>Masuk dengan akun karyawan Anda.</p>
+    <form id="login-form" autocomplete="on">
+      <label class="field">
+        <span>Username</span>
+        <input type="text" id="login-username" name="username" autocomplete="username"
+               placeholder="username Anda" required autocapitalize="none" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <span class="pw-wrap">
+          <input type="password" id="login-password" name="password" autocomplete="current-password"
+                 placeholder="••••••••" required>
+          <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Tampilkan password">Lihat</button>
+        </span>
+      </label>
+      <p class="form-error" id="login-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-gold btn-block" id="login-btn">Masuk</button>
+    </form>
+    <p class="login-foot">Hanya untuk karyawan ARTA COMPANY.</p>
+  </div>
+</section>
+
+<!-- ===== APP ===== -->
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-mark brand-mark-sm" aria-hidden="true">A</span>
+      <span class="topbar-title">ARTA <span>COMPANY</span></span>
+    </div>
+    <div class="topbar-user">
+      <button type="button" class="icon-btn" id="refresh-btn" aria-label="Muat ulang data" title="Muat ulang">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <div class="topbar-who">
+        <strong id="topbar-name">—</strong>
+        <small id="topbar-role">—</small>
+      </div>
+      <span class="avatar avatar-sm" id="topbar-avatar" aria-hidden="true">?</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Keluar</button>
+    </div>
+  </header>
+
+  <nav class="nav" id="main-nav" aria-label="Navigasi utama">
+    <button type="button" class="nav-item" data-view="pantau">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span>Pantau</span>
+    </button>
+    <button type="button" class="nav-item" data-view="tugas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg>
+      <span>Tugas</span>
+      <span class="nav-badge" id="nav-badge-tugas" hidden></span>
+    </button>
+    <button type="button" class="nav-item" data-view="laporan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+      <span>Laporan</span>
+    </button>
+    <button type="button" class="nav-item" data-view="karyawan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Karyawan</span>
+    </button>
+    <button type="button" class="nav-item" data-view="aktivitas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Aktivitas</span>
+    </button>
+    <button type="button" class="nav-item" data-view="akun">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Akun</span>
+    </button>
+  </nav>
+
+  <main class="main" id="main">
+    <div class="loading" id="loading" hidden><span class="spinner" aria-hidden="true"></span> Memuat data…</div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="workspace.js"></script>
+</body>
+</html>
