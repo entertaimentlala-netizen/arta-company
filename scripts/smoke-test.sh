@@ -52,28 +52,31 @@ ceo = client()
 status, data = call(ceo, "POST", "/api/login", {"username": "falah", "password": "FalahCEO-2026!"})
 check("CEO login", status == 200 and data["user"]["role"] == "ceo")
 status, dash = call(ceo, "GET", "/api/dashboard")
-check("dashboard CEO: 37 akun (CEO+SPV+GL+7 leader+27 karyawan)", dash["stats"]["users_total"] == 37)
+check("dashboard CEO: 7 akun (CEO+SPV+Muse 1-5)", dash["stats"]["users_total"] == 7)
 check("dashboard CEO: 4 perusahaan", len(dash["companies"]) == 4)
-check("dashboard CEO: tugas contoh ada", dash["stats"]["tasks"]["total"] >= 18)
+check("dashboard CEO: tugas contoh ada", dash["stats"]["tasks"]["total"] >= 10)
 check("dashboard CEO: statistik per divisi & perusahaan",
-      len(dash["stats"]["per_divisi"]) >= 5 and len(dash["stats"]["per_perusahaan"]) == 4)
+      len(dash["stats"]["per_divisi"]) >= 4 and len(dash["stats"]["per_perusahaan"]) == 4)
 check("dashboard CEO: laporan & aktivitas ada", len(dash["reports"]) >= 3 and len(dash["activity"]) >= 1)
 by_user = {u["username"]: u for u in dash["users"]}
-check("Muse 1 = GL, Muse 2-5 = Leader konten/pemasaran/materi/produk",
-      by_user["muse1"]["name"] == "Muse 1" and by_user["muse1"]["role"] == "gl" and
+check("Reyna = GL, Evelin/Ame/K-angel/Lilith = Leader konten/pemasaran/materi/produk",
+      by_user["muse1"]["name"] == "Reyna" and by_user["muse1"]["role"] == "gl" and
       by_user["muse2"]["divisi"] == "Konten & Media" and
       by_user["muse3"]["divisi"] == "Pemasaran & Iklan" and
       by_user["muse4"]["divisi"] == "Materi" and
       by_user["muse5"]["divisi"] == "Produk & Web")
-check("Semua akun Muse 1-35 tanpa nama manusia",
-      all(by_user[f"muse{n}"]["name"] == f"Muse {n}" for n in range(1, 36)))
+NAMES = {1: "Reyna", 2: "Evelin", 3: "Ame", 4: "K-angel", 5: "Lilith"}
+check("Hanya Reyna/Evelin/Ame/K-angel/Lilith (label Muse 1-5), Muse 6-35 tidak ada",
+      all(by_user[f"muse{n}"]["name"] == NAMES[n] and by_user[f"muse{n}"]["code"] == f"Muse {n}"
+          for n in range(1, 6)) and
+      not any(f"muse{n}" in by_user for n in range(6, 36)))
 
 # Supervisor memberi tugas ke karyawan
 spv = client()
 status, data = call(spv, "POST", "/api/login", {"username": "asasin", "password": "AsasinSPV-2026!"})
 check("Supervisor login", status == 200)
 status, dash = call(spv, "GET", "/api/dashboard")
-arka = next(u for u in dash["users"] if u["username"] == "muse9")
+arka = next(u for u in dash["users"] if u["username"] == "muse2")
 nala = next(c for c in dash["companies"] if c["name"] == "NALA PROJECT")
 status, data = call(spv, "POST", "/api/tasks", {
     "title": "Tugas smoke test", "description": "Bukti alur tugas jalan.",
@@ -83,33 +86,44 @@ task_id = data["task"]["id"]
 
 # Karyawan login, lihat tugasnya, ubah status, tulis laporan
 emp = client()
-status, data = call(emp, "POST", "/api/login", {"username": "muse9", "password": "Arta-Muse-9-2026!"})
-check("Karyawan Muse 9 login per akun", status == 200 and data["user"]["code"] == "AC-01" and data["user"]["name"] == "Muse 9")
+status, data = call(emp, "POST", "/api/login", {"username": "muse2", "password": "Arta-Muse-2-2026!"})
+check("Evelin login per akun", status == 200 and data["user"]["name"] == "Evelin")
 status, dash = call(emp, "GET", "/api/dashboard")
-check("Karyawan hanya lihat dirinya", dash["stats"]["users_total"] == 1)
-check("Karyawan lihat tugas barunya", any(t["id"] == task_id for t in dash["tasks"]))
+check("Muse 2 hanya lihat dirinya (tidak ada bawahan)", dash["stats"]["users_total"] == 1)
+check("Muse 2 lihat tugas barunya", any(t["id"] == task_id for t in dash["tasks"]))
 status, data = call(emp, "PATCH", f"/api/tasks/{task_id}/status", {"status": "dikerjakan"})
-check("Karyawan ubah status tugas", status == 200 and data["task"]["status"] == "dikerjakan")
+check("Muse 2 ubah status tugas", status == 200 and data["task"]["status"] == "dikerjakan")
 status, data = call(emp, "POST", "/api/reports", {
     "title": "Laporan smoke test", "body": "Tugas sedang dikerjakan.", "task_id": task_id})
-check("Karyawan tulis laporan", status == 201)
+check("Muse 2 tulis laporan", status == 201)
 status, data = call(emp, "POST", "/api/tasks", {"title": "x", "assignee_id": arka["id"]})
-check("Karyawan tidak bisa memberi tugas", status == 403)
+check("Muse 2 tidak bisa memberi tugas ke dirinya", status == 403)
 
 # Leader hanya memantau timnya
 leader = client()
 call(leader, "POST", "/api/login", {"username": "muse5", "password": "Arta-Muse-5-2026!"})
 status, dash = call(leader, "GET", "/api/dashboard")
-check("Leader Muse 5 (Produk) lihat 5 karyawan + dirinya", dash["stats"]["users_total"] == 6)
+check("Leader Muse 5 hanya lihat dirinya", dash["stats"]["users_total"] == 1)
 
 # CEO reset password karyawan, lalu karyawan login dengan password baru
 status, data = call(ceo, "POST", f"/api/users/{arka['id']}/reset-password", {"password": "PasswordBaru123"})
 check("CEO reset password karyawan", status == 200)
 emp2 = client()
-status, data = call(emp2, "POST", "/api/login", {"username": "muse9", "password": "PasswordBaru123"})
-check("Karyawan login password baru", status == 200)
-status, data = call(emp2, "POST", "/api/login", {"username": "muse9", "password": "salah"})
+status, data = call(emp2, "POST", "/api/login", {"username": "muse2", "password": "PasswordBaru123"})
+check("Muse 2 login password baru", status == 200)
+status, data = call(emp2, "POST", "/api/login", {"username": "muse2", "password": "salah"})
 check("Password salah ditolak", status == 401)
+
+# Muse 1-5 bisa login, Muse 6 sudah dihapus
+for n in range(1, 6):
+    if n == 2:
+        continue  # password Muse 2 sudah direset di atas
+    c = client()
+    status, data = call(c, "POST", "/api/login", {"username": f"muse{n}", "password": f"Arta-Muse-{n}-2026!"})
+    check(f"{NAMES[n]} login", status == 200 and data["user"]["name"] == NAMES[n])
+c = client()
+status, data = call(c, "POST", "/api/login", {"username": "muse6", "password": "Arta-Muse-6-2026!"})
+check("Muse 6 ditolak (sudah dihapus)", status == 401)
 
 # CEO melihat aktivitas terbaru termasuk laporan karyawan
 status, dash = call(ceo, "GET", "/api/dashboard")

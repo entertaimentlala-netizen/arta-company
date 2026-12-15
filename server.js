@@ -1,9 +1,9 @@
 'use strict';
 /**
  * ARTA COMPANY — workspace multi-akun.
- * CEO memantau, Supervisor/GL (Muse 1)/Leader (Muse 2-8) memberi tugas,
- * 27 karyawan Muse 9-35
- * login per akun, mengerjakan tugas, dan menulis laporan di sini.
+ * CEO memantau; hanya 7 akun: CEO, Supervisor, Muse 1 (GL),
+ * Muse 2-5 (Leader). Mereka login per akun, mengerjakan tugas,
+ * dan menulis laporan di sini.
  * Zero npm dependencies (Node built-ins), pola sama dengan NALA PROJECT.
  */
 const http = require('node:http');
@@ -74,7 +74,7 @@ async function seedIfEmpty() {
     password: process.env.SUPERVISOR_PASSWORD || 'AsasinSPV-2026!',
   });
   const glId = await addUser({
-    username: 'muse1', name: 'Muse 1', role: 'gl', code: 'GL-01',
+    username: 'muse1', name: 'Reyna', role: 'gl', code: 'Muse 1',
     jabatan: 'GL (Group Leader)', divisi: 'Pimpinan', platforms: ['Web'],
     manager_id: supervisorId, password: seed.musePassword(1),
   });
@@ -88,7 +88,8 @@ async function seedIfEmpty() {
     });
   }
 
-  const userByUsername = { falah: ceoId, asasin: supervisorId };
+  const userByUsername = { falah: ceoId, asasin: supervisorId, muse1: glId };
+  for (const l of seed.LEADERS) userByUsername[l.username] = leaderByDivisi[l.divisi];
   for (const [code, muse, jabatan, divisi, platforms] of seed.EMPLOYEES) {
     const username = `muse${muse}`;
     userByUsername[username] = await addUser({
@@ -108,7 +109,7 @@ async function seedIfEmpty() {
       'INSERT INTO reports (user_id, title, body) VALUES (?, ?, ?)',
       [userByUsername[username], title, body]);
   }
-  await logActivity(supervisorId, 'sistem', 'Workspace ARTA COMPANY dibuat: Muse 1-35 siap login per akun.');
+  await logActivity(supervisorId, 'sistem', 'Workspace ARTA COMPANY dibuat: Muse 1-5 siap login per akun.');
 }
 
 /**
@@ -132,9 +133,48 @@ async function migrateMuseNumbering() {
     renamed++;
   }
   if (renamed > 0) {
-    console.log(`Migrasi penomoran Muse: ${renamed} akun diganti namanya (Muse 1-35).`);
+    console.log(`Migrasi penomoran Muse: ${renamed} akun diganti namanya (Muse 1-5).`);
+  }
+  // Nama tampil = nama asli akun Muse CEO (Reyna, Evelin, Ame,
+  // K-angel, Lilith); label Muse 1-5 disimpan di code. Idempoten.
+  for (const [username, name] of Object.entries(seed.DISPLAY_NAMES)) {
+    await store.exec(
+      'UPDATE users SET name = ?, code = ? WHERE username = ? AND (name <> ? OR code <> ?)',
+      [name, `Muse ${username.slice(4)}`, username, name, `Muse ${username.slice(4)}`]);
   }
   return renamed;
+}
+
+/**
+ * Hapus karyawan Muse 6-35 (dan username nama-manusia lamanya) dari
+ * database produksi — keputusan CEO: hapus karyawan biar tidak bingung
+ * dulu, yang tersisa hanya CEO, Supervisor, dan Muse 1-5.
+ * Tugas/laporan/aktivitas/sesi mereka ikut dihapus. Idempoten: setelah
+ * sekali berhasil, startup berikutnya tidak menemukan apa-apa lagi.
+ */
+async function removeExtraEmployees() {
+  const placeholders = seed.REMOVE_USERNAMES.map(() => '?').join(', ');
+  const rows = await store.query(
+    `SELECT id FROM users WHERE username IN (${placeholders})`, seed.REMOVE_USERNAMES);
+  if (!rows.length) return 0;
+  const ids = rows.map((r) => r.id);
+  const idList = ids.map(() => '?').join(', ');
+  // Laporan milik akun yang dipertahankan bisa menunjuk tugas yang akan
+  // dihapus; putuskan kaitannya dulu supaya laporannya tidak ikut hilang.
+  await store.exec(
+    `UPDATE reports SET task_id = NULL WHERE task_id IN
+       (SELECT id FROM tasks WHERE assignee_id IN (${idList}) OR assigner_id IN (${idList}))`,
+    [...ids, ...ids]);
+  await store.exec(
+    `DELETE FROM tasks WHERE assignee_id IN (${idList}) OR assigner_id IN (${idList})`,
+    [...ids, ...ids]);
+  await store.exec(`DELETE FROM reports WHERE user_id IN (${idList})`, ids);
+  await store.exec(`DELETE FROM activity WHERE user_id IN (${idList})`, ids);
+  await store.exec(`DELETE FROM sessions WHERE user_id IN (${idList})`, ids);
+  await store.exec(`UPDATE users SET manager_id = NULL WHERE manager_id IN (${idList})`, ids);
+  await store.exec(`DELETE FROM users WHERE id IN (${idList})`, ids);
+  console.log(`Hapus karyawan: ${ids.length} akun Muse 6-35 dihapus, tersisa CEO/Supervisor/Muse 1-5.`);
+  return ids.length;
 }
 
 /* ---------------- helper data ---------------- */
@@ -456,6 +496,7 @@ const server = http.createServer(async (req, res) => {
 async function main() {
   await store.init();
   await migrateMuseNumbering();
+  await removeExtraEmployees();
   await seedIfEmpty();
   server.listen(PORT, () => {
     console.log(`ARTA COMPANY workspace jalan di http://localhost:${PORT} (db: ${store.kind})`);
@@ -464,4 +505,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { server, store, seedIfEmpty, migrateMuseNumbering };
+module.exports = { server, store, seedIfEmpty, migrateMuseNumbering, removeExtraEmployees };
