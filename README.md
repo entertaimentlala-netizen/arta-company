@@ -57,7 +57,7 @@ berikutnya menunggu ±1 menit. Data aman di Turso, tidak hilang.
 
 - `server.js` — server + API (login, tugas, laporan, dashboard, reset password)
 - `db.js` — lapisan data Turso/SQLite (pola NALA PROJECT)
-- `seed.js` — perusahaan, Reyna/Evelin/Ame/K-angel/Lilith, contoh tugas/laporan
+- `seed.js` — perusahaan, Reyna/Evelin/Ame/K-angel/Lilith, reset bersih satu kali (tanpa contoh tugas/laporan)
 - `public/` — landing page + workspace (`workspace.html/css/js`)
 - `scripts/smoke-test.sh` — uji alur lengkap dengan database sementara
 - `SEED-ACCOUNTS.md` — daftar akun & password awal

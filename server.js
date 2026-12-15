@@ -109,7 +109,8 @@ async function seedIfEmpty() {
       'INSERT INTO reports (user_id, title, body) VALUES (?, ?, ?)',
       [userByUsername[username], title, body]);
   }
-  await logActivity(supervisorId, 'sistem', 'Workspace ARTA COMPANY dibuat: Muse 1-5 siap login per akun.');
+  // Reset bersih: seed tidak membuat tugas/laporan/aktivitas contoh.
+  // Dashboard mulai dari nol.
 }
 
 /**
@@ -175,6 +176,51 @@ async function removeExtraEmployees() {
   await store.exec(`DELETE FROM users WHERE id IN (${idList})`, ids);
   console.log(`Hapus karyawan: ${ids.length} akun Muse 6-35 dihapus, tersisa CEO/Supervisor/Muse 1-5.`);
   return ids.length;
+}
+
+/**
+ * Reset bersih satu kali (keputusan CEO: "reset dulu semua rapihin aku
+ * mau masukin akun muse yang pertama"). Menghapus SEMUA tugas, laporan,
+ * aktivitas, dan sesi (semua logout), menyisakan hanya 7 akun
+ * (CEO, Supervisor, Reyna muse1, Evelin muse2, Ame muse3, K-angel muse4,
+ * Lilith muse5), dan mereset password awal muse1-5 ke
+ * Arta-Muse-<nomor>-2026! (password CEO/Supervisor tidak disentuh).
+ * Dijaga marker berversi di app_meta: hanya jalan sekali; restart
+ * berikutnya tidak menghapus pekerjaan baru setelah reset.
+ */
+async function cleanResetOnce() {
+  const marker = await store.query(
+    'SELECT value FROM app_meta WHERE key = ?', ['clean_reset_version']);
+  if (marker[0] && marker[0].value === seed.CLEAN_RESET_VERSION) return false;
+
+  await store.exec('DELETE FROM reports');
+  await store.exec('DELETE FROM tasks');
+  await store.exec('DELETE FROM activity');
+  await store.exec('DELETE FROM sessions');
+
+  // Sisakan hanya 7 akun.
+  const placeholders = seed.KEEP_USERNAMES.map(() => '?').join(', ');
+  await store.exec(
+    `UPDATE users SET manager_id = NULL WHERE manager_id IN
+       (SELECT id FROM users WHERE username NOT IN (${placeholders}))`,
+    seed.KEEP_USERNAMES);
+  await store.exec(
+    `DELETE FROM users WHERE username NOT IN (${placeholders})`, seed.KEEP_USERNAMES);
+
+  // Password awal muse1-5 direset; semua dianggap belum aktif.
+  for (let n = 1; n <= 5; n++) {
+    await store.exec(
+      'UPDATE users SET password_hash = ? WHERE username = ?',
+      [hashPassword(seed.musePassword(n)), `muse${n}`]);
+  }
+  await store.exec('UPDATE users SET last_active_at = NULL');
+
+  await store.exec(
+    `INSERT INTO app_meta (key, value) VALUES ('clean_reset_version', ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [seed.CLEAN_RESET_VERSION]);
+  console.log(`Reset bersih ${seed.CLEAN_RESET_VERSION}: tugas/laporan/aktivitas/sesi dikosongkan, tersisa 7 akun.`);
+  return true;
 }
 
 /* ---------------- helper data ---------------- */
@@ -498,6 +544,7 @@ async function main() {
   await migrateMuseNumbering();
   await removeExtraEmployees();
   await seedIfEmpty();
+  await cleanResetOnce();
   server.listen(PORT, () => {
     console.log(`ARTA COMPANY workspace jalan di http://localhost:${PORT} (db: ${store.kind})`);
   });
@@ -505,4 +552,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { server, store, seedIfEmpty, migrateMuseNumbering, removeExtraEmployees };
+module.exports = { server, store, seedIfEmpty, migrateMuseNumbering, removeExtraEmployees, cleanResetOnce };

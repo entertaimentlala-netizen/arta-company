@@ -55,6 +55,10 @@ const SCHEMA = [
      body TEXT NOT NULL DEFAULT '',
      created_at TEXT NOT NULL DEFAULT (datetime('now'))
    )`,
+  `CREATE TABLE IF NOT EXISTS app_meta (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL DEFAULT ''
+   )`,
   `CREATE TABLE IF NOT EXISTS activity (
      id INTEGER PRIMARY KEY AUTOINCREMENT,
      user_id INTEGER NOT NULL REFERENCES users(id),

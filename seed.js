@@ -26,25 +26,15 @@ const LEADERS = [
 // Tidak ada karyawan lagi untuk sekarang; Muse 1-5 yang bekerja.
 const EMPLOYEES = [];
 
-// Contoh tugas awal: [username penanggung jawab, perusahaan (index), judul, deskripsi, status]
-const SAMPLE_TASKS = [
-  ['muse5', 2, 'Peringan materi NALA sebelum jualan', 'Pemampatan kiriman materi + muat per menu supaya server gratis sanggup banyak pengguna.', 'dikerjakan'],
-  ['muse5', 2, 'Siapkan kunci akses + trial 1 minggu', 'Akun terkunci setelah trial, siap disambung payment gateway saat CEO bilang gas.', 'baru'],
-  ['muse4', 2, 'Tunggu materi SSW dari CEO', '16 bidang SSW siap diisi begitu file materi tiba.', 'baru'],
-  ['muse4', 2, 'Tambah bank soal JLPT N3', 'Soal orisinal mengikuti format resmi, lengkap pembahasan bahasa Indonesia.', 'dikerjakan'],
-  ['muse2', 1, 'Siapkan template render sholawat 1 jam', 'Latar bergerak, kata puitis tengah, running text halus. Menunggu audio dari CEO.', 'dikerjakan'],
-  ['muse2', 1, 'Thumbnail seri sholawat', 'Visual B emas, tulisan MALU DITAGIH HUTANG? / JANGAN MENYERAH DULU untuk 4 sholawat.', 'selesai'],
-  ['muse2', 0, 'Rencana jadwal upload Falah Entertainment', 'Susun ritme upload dan pantau jam tonton menuju monetisasi.', 'baru'],
-  ['muse3', 3, 'Siapkan posisi iklan Adsterra', 'Banner sopan di web primbon, tanpa popunder yang mengganggu.', 'baru'],
-  ['muse3', 3, 'Bahan video Facebook cek weton', 'Video pendek mengarah ke web primbon kita, bukan link iklan langsung.', 'dikerjakan'],
-  ['muse1', 2, 'Laporan mingguan untuk CEO', 'Ringkasan hasil kerja Evelin, Ame, K-angel, Lilith tiap minggu.', 'dikerjakan'],
-];
+// Reset bersih (keputusan CEO): tidak ada contoh tugas/laporan.
+// Dashboard mulai dari nol; Muse pertama yang masuk mengisi sendiri.
+const SAMPLE_TASKS = [];
+const SAMPLE_REPORTS = [];
 
-const SAMPLE_REPORTS = [
-  ['muse2', 'Thumbnail seri selesai', 'Empat thumbnail sholawat selesai dengan visual yang sama, siap upload begitu audio tiba.'],
-  ['muse3', 'Hasil survei tema Adsterra', 'Primbon paling gampang dan berpotensi: web sejenis ±27 ribu tayang/hari. Target awal Rp10 ribu/hari butuh 2–5 ribu tayang/hari.'],
-  ['muse5', 'Latihan menulis kana teruji', '92 kana lengkap urutan goresannya, animasi dan tracing jalan di HP. Sudah online di NALA PROJECT.'],
-];
+// Penanda reset bersih satu kali. Naikkan versi ini hanya bila CEO
+// meminta reset ulang; restart biasa tidak menghapus pekerjaan baru.
+const CLEAN_RESET_VERSION = 'clean-reset-2026-12-15-v1';
+const KEEP_USERNAMES = ['falah', 'asasin', 'muse1', 'muse2', 'muse3', 'muse4', 'muse5'];
 
 function musePassword(n) {
   return `Arta-Muse-${n}-2026!`;
@@ -83,4 +73,5 @@ const DISPLAY_NAMES = {
 module.exports = {
   COMPANIES, LEADERS, EMPLOYEES, SAMPLE_TASKS, SAMPLE_REPORTS,
   musePassword, RENAME_MAP, REMOVE_USERNAMES, DISPLAY_NAMES,
+  CLEAN_RESET_VERSION, KEEP_USERNAMES,
 };

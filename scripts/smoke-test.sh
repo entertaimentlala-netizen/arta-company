@@ -7,14 +7,21 @@ cd "$(dirname "$0")/.."
 PORT="${SMOKE_PORT:-3199}"
 TMPDB="$(mktemp -u /tmp/arta-smoke-XXXX.db)"
 export DATABASE_PATH="$TMPDB" PORT
-node server.js > /tmp/arta-smoke.log 2>&1 &
-SERVER_PID=$!
-trap 'kill $SERVER_PID 2>/dev/null || true; rm -f "$TMPDB" "$TMPDB-wal" "$TMPDB-shm"' EXIT
-
-for i in $(seq 1 30); do
-  curl -sf "http://localhost:$PORT/api/health" > /dev/null && break
-  sleep 0.5
-done
+SERVER_PID=""
+start_server() {
+  node server.js > /tmp/arta-smoke.log 2>&1 &
+  SERVER_PID=$!
+  for i in $(seq 1 30); do
+    curl -sf "http://localhost:$PORT/api/health" > /dev/null && break
+    sleep 0.5
+  done
+}
+stop_server() {
+  kill $SERVER_PID 2>/dev/null || true
+  wait $SERVER_PID 2>/dev/null || true
+}
+trap 'stop_server; rm -f "$TMPDB" "$TMPDB-wal" "$TMPDB-shm"' EXIT
+start_server
 
 python3 - "$PORT" <<'PYEOF'
 import json, sys, urllib.request, http.cookiejar
@@ -54,10 +61,12 @@ check("CEO login", status == 200 and data["user"]["role"] == "ceo")
 status, dash = call(ceo, "GET", "/api/dashboard")
 check("dashboard CEO: 7 akun (CEO+SPV+Muse 1-5)", dash["stats"]["users_total"] == 7)
 check("dashboard CEO: 4 perusahaan", len(dash["companies"]) == 4)
-check("dashboard CEO: tugas contoh ada", dash["stats"]["tasks"]["total"] >= 10)
-check("dashboard CEO: statistik per divisi & perusahaan",
-      len(dash["stats"]["per_divisi"]) >= 4 and len(dash["stats"]["per_perusahaan"]) == 4)
-check("dashboard CEO: laporan & aktivitas ada", len(dash["reports"]) >= 3 and len(dash["activity"]) >= 1)
+check("reset bersih: 0 tugas, 0 laporan", dash["stats"]["tasks"]["total"] == 0 and len(dash["reports"]) == 0)
+check("reset bersih: statistik perusahaan nol semua",
+      len(dash["stats"]["per_perusahaan"]) == 4 and
+      all(p["total"] == 0 for p in dash["stats"]["per_perusahaan"]))
+check("reset bersih: aktivitas kosong selain login CEO ini",
+      all(a["action"] == "login" for a in dash["activity"]))
 by_user = {u["username"]: u for u in dash["users"]}
 check("Reyna = GL, Evelin/Ame/K-angel/Lilith = Leader konten/pemasaran/materi/produk",
       by_user["muse1"]["name"] == "Reyna" and by_user["muse1"]["role"] == "gl" and
@@ -131,5 +140,89 @@ check("CEO pantau aktivitas & laporan terbaru",
       any(a["action"] == "laporan" for a in dash["activity"]) and
       any(r["title"] == "Laporan smoke test" for r in dash["reports"]))
 
+print("FASE 1 LULUS")
+PYEOF
+
+# --- Simulasi database lama kotor sebelum reset: hapus marker, sisipkan
+# tugas/laporan/aktivitas/sesi lama, restart -> reset bersih jalan sekali.
+stop_server
+python3 - "$TMPDB" <<'PYEOF'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+db.execute("DELETE FROM app_meta WHERE key='clean_reset_version'")
+muse1 = db.execute("SELECT id FROM users WHERE username='muse1'").fetchone()[0]
+ceo = db.execute("SELECT id FROM users WHERE username='falah'").fetchone()[0]
+db.execute("INSERT INTO tasks (title, assignee_id, assigner_id) VALUES ('Tugas lama kotor', ?, ?)", (muse1, ceo))
+db.execute("INSERT INTO reports (user_id, title) VALUES (?, 'Laporan lama kotor')", (muse1,))
+db.execute("INSERT INTO activity (user_id, action, detail) VALUES (?, 'lama', 'aktivitas lama')", (muse1,))
+db.execute("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('sesi-lama', ?, 9999999999999)", (muse1,))
+# password muse1 diubah seolah sudah diganti; reset harus mengembalikan awal
+db.execute("UPDATE users SET password_hash='rusak' WHERE username='muse1'")
+db.commit(); db.close()
+print("DB lama kotor disiapkan")
+PYEOF
+start_server
+
+python3 - "$PORT" "$TMPDB" <<'PYEOF'
+import json, sqlite3, sys, urllib.request, http.cookiejar
+port = sys.argv[1]; base = f"http://localhost:{port}"
+def client():
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+def call(opener, method, path, body=None):
+    req = urllib.request.Request(base + path, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Content-Type": "application/json"})
+    try:
+        with opener.open(req) as r: return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+def check(name, cond):
+    print(("OK  " if cond else "GAGAL ") + name); assert cond, name
+
+ceo = client()
+status, _ = call(ceo, "POST", "/api/login", {"username": "falah", "password": "FalahCEO-2026!"})
+check("setelah reset CEO login", status == 200)
+status, dash = call(ceo, "GET", "/api/dashboard")
+check("reset bersih DB lama: 7 akun, 0 tugas, 0 laporan",
+      dash["stats"]["users_total"] == 7 and dash["stats"]["tasks"]["total"] == 0 and len(dash["reports"]) == 0)
+check("reset bersih DB lama: aktivitas lama hilang",
+      all(a["action"] == "login" for a in dash["activity"]))
+# Reyna masuk pertama dengan password awal hasil reset, tulis laporan baru
+reyna = client()
+status, data = call(reyna, "POST", "/api/login", {"username": "muse1", "password": "Arta-Muse-1-2026!"})
+check("Reyna (muse1) login password awal setelah reset", status == 200 and data["user"]["name"] == "Reyna")
+status, data = call(reyna, "POST", "/api/reports",
+    {"title": "Laporan pertama Reyna", "body": "Sudah masuk kantor, siap menerima tugas CEO."})
+check("Reyna tulis laporan pertama", status == 201)
+db = sqlite3.connect(sys.argv[2])
+old = db.execute("SELECT COUNT(*) FROM sessions WHERE token_hash='sesi-lama'").fetchone()[0]
+check("reset bersih: sesi lama terhapus (semua logout)", old == 0)
+db.close()
+print("FASE 2 LULUS")
+PYEOF
+
+# --- Restart biasa: marker ada, reset TIDAK jalan lagi, laporan Reyna utuh.
+stop_server
+start_server
+python3 - "$PORT" <<'PYEOF'
+import json, sys, urllib.request, http.cookiejar
+port = sys.argv[1]; base = f"http://localhost:{port}"
+def client():
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+def call(opener, method, path, body=None):
+    req = urllib.request.Request(base + path, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Content-Type": "application/json"})
+    try:
+        with opener.open(req) as r: return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+def check(name, cond):
+    print(("OK  " if cond else "GAGAL ") + name); assert cond, name
+ceo = client()
+call(ceo, "POST", "/api/login", {"username": "falah", "password": "FalahCEO-2026!"})
+status, dash = call(ceo, "GET", "/api/dashboard")
+check("restart biasa: laporan Reyna selamat (reset hanya sekali)",
+      any(r["title"] == "Laporan pertama Reyna" for r in dash["reports"]))
 print("\nSEMUA SMOKE TEST LULUS ✅")
 PYEOF
